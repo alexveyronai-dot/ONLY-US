@@ -75,6 +75,9 @@
         <form class="moment-form" id="momentForm">
           <input id="momentTitle" type="text" maxlength="100" placeholder="Название момента" aria-label="Название момента">
           <textarea id="momentNote" maxlength="1000" rows="3" placeholder="Что хочется запомнить…" aria-label="Описание момента"></textarea>
+          <label class="moment-photo-button" for="momentPhotoInput">＋ Добавить фотографию</label>
+          <input id="momentPhotoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <div class="moment-photo-preview" id="momentPhotoPreview" hidden></div>
           <button class="outline-button" type="submit">Сохранить момент</button>
         </form>
         <div class="moment-list" id="momentList"></div>
