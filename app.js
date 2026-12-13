@@ -106,8 +106,13 @@ async function refreshAccount(){
   $("spacePanel").hidden = !currentUser;
   $("setupHint").textContent = currentUser ? "Аккаунт подключён. Создай пространство или введи код приглашения второго участника." : "Можно создать аккаунт по электронной почте. Если включено подтверждение почты, сначала подтверди адрес из письма.";
   if(!currentUser){
+    if(realtimeChannel){ await supabase.removeChannel(realtimeChannel); realtimeChannel = null; }
+    state.spaceId = null;
+    state.messages = [];
+    state.moments = [];
+    persist(); renderMessages(); renderMoments();
+    $("chatNotice").textContent = "Войди в аккаунт, чтобы открыть общее пространство и переписку.";
     setStatus("Подключение к Supabase установлено. Войди или создай аккаунт.");
-    state.spaceId = null; persist();
     return;
   }
   $("signedInAs").textContent = "Вошли как: "+currentUser.email;
@@ -115,11 +120,16 @@ async function refreshAccount(){
   if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
   state.spaceId = membership?.space_id || null; persist();
   if(state.spaceId){
+    $("chatNotice").textContent = "Общее пространство подключено. Новые сообщения синхронизируются между участниками.";
     setStatus("Общее пространство подключено. Сообщения и моменты синхронизируются.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
     await loadRemoteData(); subscribeRealtime();
   } else {
+    state.messages = [];
+    state.moments = [];
+    persist(); renderMessages(); renderMoments();
+    $("chatNotice").textContent = "Создай пространство или введи код приглашения второго участника, чтобы начать общую переписку.";
     setStatus("Аккаунт готов. Создай пространство или введи код приглашения.");
     $("createSpaceForm").hidden = false;
     $("joinSpaceForm").hidden = false;
