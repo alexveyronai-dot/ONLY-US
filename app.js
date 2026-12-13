@@ -362,6 +362,29 @@ async function refreshAccount(){
     $("joinSpaceForm").hidden = false;
   }
 }
+$("googleSignInButton").addEventListener("click",async()=>{
+  if(!supabase){setStatus("Подключение к серверу не настроено.");return;}
+  const button=$("googleSignInButton");
+  button.disabled=true;
+  setStatus("Открываем безопасный вход через Google…");
+  try{
+    const {error}=await supabase.auth.signInWithOAuth({
+      provider:"google",
+      options:{
+        redirectTo:window.location.origin+window.location.pathname,
+        queryParams:{prompt:"select_account"}
+      }
+    });
+    if(error){
+      setStatus("Вход через Google пока не настроен в Supabase: "+error.message);
+      button.disabled=false;
+    }
+  }catch(error){
+    setStatus("Не удалось начать вход через Google: "+(error?.message||"ошибка подключения."));
+    button.disabled=false;
+  }
+});
+
 $("authForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!supabase) return;
