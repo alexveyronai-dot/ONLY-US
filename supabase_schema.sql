@@ -65,49 +65,80 @@ drop policy if exists "Members can create moments as themselves" on public.momen
 create policy "Members can create moments as themselves" on public.moments for insert to authenticated
 with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = (select auth.uid())));
 
-create or replace function public.create_our_space()
+-- Privileged implementation functions live in a non-exposed schema.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+create or replace function private.create_our_space()
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   new_space_id uuid;
   new_code text;
 begin
   if auth.uid() is null then raise exception 'Нужно войти в аккаунт'; end if;
-  if exists (select 1 from public.space_members where user_id = (select auth.uid())) then
+  if exists (select 1 from public.space_members where user_id = auth.uid()) then
     raise exception 'У тебя уже есть пространство';
   end if;
-  new_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 10));
+  new_code := pg_catalog.upper(pg_catalog.substr(pg_catalog.encode(extensions.gen_random_bytes(8), 'hex'), 1, 10));
   insert into public.spaces(invite_code, created_by) values (new_code, auth.uid()) returning id into new_space_id;
   insert into public.space_members(space_id, user_id) values (new_space_id, auth.uid());
   return new_space_id;
 end;
 $$;
 
-create or replace function public.join_our_space(p_invite_code text)
+create or replace function private.join_our_space(p_invite_code text)
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
-  target_space public.spaces%rowtype;
+  target_space_id uuid;
   member_count integer;
 begin
   if auth.uid() is null then raise exception 'Нужно войти в аккаунт'; end if;
-  if exists (select 1 from public.space_members where user_id = (select auth.uid())) then
+  if exists (select 1 from public.space_members where user_id = auth.uid()) then
     raise exception 'Этот аккаунт уже состоит в пространстве';
   end if;
-  select * into target_space from public.spaces where invite_code = upper(trim(p_invite_code)) for update;
-  if target_space.id is null then raise exception 'Код приглашения не найден'; end if;
-  select count(*) into member_count from public.space_members where space_id = target_space.id;
+  select id into target_space_id from public.spaces
+  where invite_code = pg_catalog.upper(pg_catalog.trim(p_invite_code)) for update;
+  if target_space_id is null then raise exception 'Код приглашения не найден'; end if;
+  select count(*) into member_count from public.space_members where space_id = target_space_id;
   if member_count >= 2 then raise exception 'В этом пространстве уже два участника'; end if;
-  insert into public.space_members(space_id, user_id) values (target_space.id, auth.uid());
-  return target_space.id;
+  insert into public.space_members(space_id, user_id) values (target_space_id, auth.uid());
+  return target_space_id;
 end;
 $$;
+
+revoke all on function private.create_our_space() from public, anon, authenticated;
+revoke all on function private.join_our_space(text) from public, anon, authenticated;
+grant execute on function private.create_our_space() to authenticated;
+grant execute on function private.join_our_space(text) to authenticated;
+
+-- Public RPC entry points are SECURITY INVOKER wrappers only.
+create or replace function public.create_our_space()
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$ select private.create_our_space(); $$;
+
+create or replace function public.join_our_space(p_invite_code text)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$ select private.join_our_space(p_invite_code); $$;
+
+revoke all on function public.create_our_space() from public, anon;
+revoke all on function public.join_our_space(text) from public, anon;
+grant execute on function public.create_our_space() to authenticated;
+grant execute on function public.join_our_space(text) to authenticated;
 
 do $
 begin
