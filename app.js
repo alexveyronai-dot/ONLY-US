@@ -17,7 +17,7 @@ const configured = Boolean(config.url && config.anonKey &&
 let supabase = null;
 let currentUser = null;
 let realtimeChannel = null;
-let callChannel = null,callChannelReady=false,peerConnection=null,localCallStream=null,remoteCallStream=null;
+let callChannel = null,callChannelReady=false,callSignalQueue=Promise.resolve(),peerConnection=null,localCallStream=null,remoteCallStream=null;
 let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[],pendingLocalIce=[],callSignalReadyForIce=false;
 
 if (configured) {
@@ -291,7 +291,7 @@ async function setupCallChannel(){
   callChannelReady=false;
   callChannel=supabase.channel("only-us-call-"+state.spaceId)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_signals",filter:"space_id=eq."+state.spaceId},payload=>{
-      handleCallSignal(payload.new).catch(error=>setStatus("Ошибка звонка: "+error.message));
+      callSignalQueue=callSignalQueue.then(()=>handleCallSignal(payload.new)).catch(error=>setStatus("Ошибка звонка: "+error.message));
     })
     .subscribe(status=>{
       callChannelReady=status==="SUBSCRIBED";
