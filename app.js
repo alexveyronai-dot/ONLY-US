@@ -157,9 +157,45 @@ function subscribeRealtime(){
     }).subscribe();
 }
 async function sendCallSignal(event,payload={}){
-  if(!callChannel||!callChannelReady)throw new Error("Канал звонка ещё подключается. Попробуй через пару секунд.");
-  const {error}=await callChannel.send({type:"broadcast",event,payload:{...payload,from:currentUser.id,callId:activeCallId}});
+  if(!supabase||!currentUser||!state.spaceId||!callChannelReady)throw new Error("Канал звонка ещё подключается. Попробуй через пару секунд.");
+  const {error}=await supabase.from("call_signals").insert({
+    space_id:state.spaceId,sender_id:currentUser.id,event,
+    payload:{...payload,callId:activeCallId}
+  });
   if(error)throw error;
+}
+async function handleCallSignal(row){
+  if(!row||row.sender_id===currentUser?.id)return;
+  const payload=row.payload||{},event=row.event;
+  try{
+    if(!payload.callId)return;
+    if(event==="call-offer"){
+      if(!["audio","video"].includes(payload.kind)||peerConnection||pendingCallOffer)return;
+      pendingCallOffer={...payload,callId:payload.callId};
+      activeCallId=payload.callId;activeCallKind=payload.kind;
+      setCallMediaLayout(payload.kind);
+      showCallPanel(payload.kind==="video"?"Входящий видеозвонок":"Входящий аудиозвонок");
+      $("acceptCallButton").hidden=false;$("declineCallButton").hidden=false;$("endCallButton").hidden=true;
+      $("audioCallButton").disabled=true;$("videoCallButton").disabled=true;
+    }else if(event==="call-answer"){
+      if(payload.callId!==activeCallId||!peerConnection)return;
+      await peerConnection.setRemoteDescription(payload.description);
+      await drainIceCandidates();
+      $("callStatus").textContent="Собеседник ответил. Соединяем…";
+    }else if(event==="call-ice"){
+      if(payload.callId!==activeCallId||!payload.candidate)return;
+      if(peerConnection?.remoteDescription){try{await peerConnection.addIceCandidate(payload.candidate);}catch(error){console.warn("ICE candidate rejected",error);}}
+      else queuedIceCandidates.push(payload.candidate);
+    }else if(event==="call-reject"){
+      if(payload.callId===activeCallId){await closeCall(false);setStatus("Звонок отклонён.");}
+    }else if(event==="call-hangup"){
+      if(payload.callId===activeCallId){await closeCall(false);setStatus("Собеседник завершил звонок.");}
+    }
+  }catch(error){setStatus("Ошибка сигнала звонка: "+error.message);}
+  finally{
+    // A signal is ephemeral. The receiving member removes it after handling.
+    await supabase.from("call_signals").delete().eq("id",row.id);
+  }
 }
 function showCallPanel(status){
   $("callPanel").hidden=false;
@@ -181,6 +217,87 @@ async function closeCall(sendSignal=false,eventName="call-hangup"){
   $("callPanel").hidden=true;
   $("acceptCallButton").hidden=true;$("declineCallButton").hidden=true;$("endCallButton").hidden=true;
   $("audioCallButton").disabled=false;$("videoCallButton").disabled=false;
+}
+async function drainIceCandidates(){
+  if(!peerConnection?.remoteDescription)return;
+  const queued=queuedIceCandidates.splice(0);
+  for(const candidate of queued){try{await peerConnection.addIceCandidate(candidate);}catch(error){console.warn("ICE candidate rejected",error);}}
+}
+async function createCallPeerConnection(){
+  peerConnection=new RTCPeerConnection({iceServers:[
+    {urls:"stun:stun.l.google.com:19302"},
+    {urls:"stun:stun1.l.google.com:19302"}
+  ]});
+  localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
+  peerConnection.onicecandidate=event=>{
+    if(event.candidate&&activeCallId)sendCallSignal("call-ice",{candidate:event.candidate.toJSON()}).catch(error=>setStatus("Проблема с передачей сетевых данных звонка: "+error.message));
+  };
+  peerConnection.ontrack=event=>{
+    if(!remoteCallStream)remoteCallStream=new MediaStream();
+    if(!remoteCallStream.getTracks().some(track=>track.id===event.track.id))remoteCallStream.addTrack(event.track);
+    $("remoteCallVideo").srcObject=remoteCallStream;
+    $("remoteCallAudio").srcObject=remoteCallStream;
+  };
+  peerConnection.onconnectionstatechange=()=>{
+    const stateName=peerConnection?.connectionState;
+    if(stateName==="connected")$("callStatus").textContent=activeCallKind==="video"?"Видеозвонок · подключено":"Аудиозвонок · подключено";
+    if(stateName==="failed")$("callStatus").textContent="Не удалось соединиться. Проверьте интернет или попробуйте ещё раз.";
+  };
+}
+async function getCallMedia(kind){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает доступ к камере и микрофону.");
+  return navigator.mediaDevices.getUserMedia({audio:true,video:kind==="video"?{facingMode:"user"}:false});
+}
+async function startCall(kind){
+  if(!supabase||!currentUser||!state.spaceId){setStatus("Для звонка оба участника должны войти в общее пространство.");return;}
+  if(!callChannelReady){setStatus("Подключаю канал звонка. Подожди пару секунд и нажми ещё раз.");return;}
+  if(peerConnection||pendingCallOffer){setStatus("Сначала заверши текущий звонок.");return;}
+  try{
+    activeCallId=crypto.randomUUID();activeCallKind=kind;
+    localCallStream=await getCallMedia(kind);
+    $("localCallVideo").srcObject=localCallStream;
+    setCallMediaLayout(kind);showCallPanel(kind==="video"?"Видеозвонок · вызываем…":"Аудиозвонок · вызываем…");
+    $("endCallButton").hidden=false;$("audioCallButton").disabled=true;$("videoCallButton").disabled=true;
+    await createCallPeerConnection();
+    const offer=await peerConnection.createOffer();
+    await peerConnection.setLocalDescription(offer);
+    await sendCallSignal("call-offer",{kind,description:peerConnection.localDescription.toJSON()});
+  }catch(error){await closeCall(false);setStatus("Не удалось начать звонок: "+error.message);}
+}
+async function acceptIncomingCall(){
+  if(!pendingCallOffer)return;
+  const offer=pendingCallOffer;
+  try{
+    activeCallId=offer.callId;activeCallKind=offer.kind;
+    localCallStream=await getCallMedia(activeCallKind);
+    $("localCallVideo").srcObject=localCallStream;setCallMediaLayout(activeCallKind);
+    $("acceptCallButton").hidden=true;$("declineCallButton").hidden=true;$("endCallButton").hidden=false;
+    $("callStatus").textContent=activeCallKind==="video"?"Подключаем видеозвонок…":"Подключаем аудиозвонок…";
+    await createCallPeerConnection();
+    await peerConnection.setRemoteDescription(offer.description);
+    await drainIceCandidates();
+    const answer=await peerConnection.createAnswer();
+    await peerConnection.setLocalDescription(answer);
+    await sendCallSignal("call-answer",{description:peerConnection.localDescription.toJSON()});
+  }catch(error){await closeCall(true,"call-reject");setStatus("Не удалось принять звонок: "+error.message);}
+}
+async function setupCallChannel(){
+  if(!supabase||!currentUser||!state.spaceId)return;
+  if(callChannel)await supabase.removeChannel(callChannel);
+  callChannelReady=false;
+  callChannel=supabase.channel("only-us-call-"+state.spaceId)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"call_signals",filter:"space_id=eq."+state.spaceId},payload=>{
+      handleCallSignal(payload.new).catch(error=>setStatus("Ошибка звонка: "+error.message));
+    })
+    .subscribe(status=>{
+      callChannelReady=status==="SUBSCRIBED";
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setStatus("Не удалось подключить канал звонка. Проверь подключение к Supabase Realtime.");
+      if(status==="SUBSCRIBED"){
+        supabase.from("call_signals").delete().eq("space_id",state.spaceId).lt("created_at",new Date(Date.now()-5*60*1000).toISOString()).then(()=>{});
+      }
+    });
+}
+$("audioCallButton").disabled=false;$("videoCallButton").disabled=false;
 }
 async function drainIceCandidates(){
   if(!peerConnection?.remoteDescription)return;
