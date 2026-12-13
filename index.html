@@ -56,6 +56,11 @@
         <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
+        <div class="call-tools">
+          <span>Звонок</span>
+          <button class="call-button" id="audioCallButton" type="button" aria-label="Начать аудиозвонок">☎</button>
+          <button class="call-button" id="videoCallButton" type="button" aria-label="Начать видеозвонок">▣</button>
+        </div>
         <div class="record-tools">
           <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить голосовое или видеокружок">🎙 Голосовое</button>
           <button class="record-button" id="recordButton" type="button">Записать</button>
@@ -69,9 +74,14 @@
         </form>
         <section class="call-panel" id="callPanel" hidden aria-live="polite">
           <p id="callStatus">Звонок</p>
-          <video id="localCallVideo" autoplay muted playsinline></video>
-          <video id="remoteCallVideo" autoplay playsinline></video>
-          <button class="record-button" id="endCallButton" type="button">Завершить звонок</button>
+          <video id="localCallVideo" autoplay muted playsinline hidden></video>
+          <video id="remoteCallVideo" autoplay playsinline hidden></video>
+          <audio id="remoteCallAudio" autoplay playsinline hidden></audio>
+          <div class="call-actions">
+            <button class="record-button" id="acceptCallButton" type="button" hidden>Принять</button>
+            <button class="record-button" id="declineCallButton" type="button" hidden>Отклонить</button>
+            <button class="record-button" id="endCallButton" type="button" hidden>Завершить звонок</button>
+          </div>
         </section>
       </section>
 
