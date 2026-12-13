@@ -29,7 +29,16 @@ function persist(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
-function setStatus(message){ $("connectionStatus").textContent = message; }
+function setStatus(message){
+  const gateStatus=$("connectionStatus");
+  const appStatus=$("appConnectionStatus");
+  if(gateStatus) gateStatus.textContent=message;
+  if(appStatus) appStatus.textContent=message;
+}
+function setAuthScreen(signedIn){
+  $("authGate").hidden=Boolean(signedIn);
+  $("appShell").hidden=!Boolean(signedIn);
+}
 function renderMessages(){
   const root = $("messages");
   if(!state.messages.length){
@@ -310,13 +319,13 @@ $("endCallButton").addEventListener("click",async()=>{await closeCall(true);setS
 async function refreshAccount(){
   if(!configured || !supabase){
     setStatus("Supabase пока не подключён.");
-    $("authForm").hidden = true;
-    $("setupHint").textContent = "Нужно создать проект Supabase и добавить его URL и публичный anon key в config.js. До этого приложение работает локально.";
+    setAuthScreen(false);
+    $("setupHint").textContent = "Подключение к серверу не настроено.";
     return;
   }
   const {data:{session}} = await supabase.auth.getSession();
   currentUser = session?.user || null;
-  $("authForm").hidden = Boolean(currentUser);
+  setAuthScreen(Boolean(currentUser));
   $("spacePanel").hidden = !currentUser;
   $("setupHint").textContent = currentUser ? "Аккаунт подключён. Создай пространство или введи код приглашения второго участника." : "Можно создать аккаунт по электронной почте. Если включено подтверждение почты, сначала подтверди адрес из письма.";
   if(!currentUser){
@@ -357,20 +366,26 @@ $("authForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!supabase) return;
   const email=$("authEmail").value.trim(),password=$("authPassword").value;
-  const {error}=await supabase.auth.signInWithPassword({email,password});
-  if(error){setStatus("Не удалось войти: "+error.message);return;}
-  await refreshAccount();
+  setStatus("Проверяем данные для входа…");
+  try{
+    const {error}=await supabase.auth.signInWithPassword({email,password});
+    if(error){setStatus("Не удалось войти: "+error.message);return;}
+    await refreshAccount();
+  }catch(error){setStatus("Ошибка входа: "+(error?.message||"не удалось связаться с сервером."));}
 });
 $("signUpButton").addEventListener("click",async()=>{
   if(!supabase) return;
   const email=$("authEmail").value.trim(),password=$("authPassword").value;
   if(!email || password.length<6){setStatus("Укажи почту и пароль не короче 6 символов.");return;}
-  const {data,error}=await supabase.auth.signUp({
-    email,password,
-    options:{emailRedirectTo:window.location.origin+window.location.pathname}
-  });
-  if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
-  setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.");
+  setStatus("Создаём аккаунт…");
+  try{
+    const {data,error}=await supabase.auth.signUp({
+      email,password,
+      options:{emailRedirectTo:window.location.origin+window.location.pathname}
+    });
+    if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
+    setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Запрос обработан. Если адрес новый, проверь почту. Если аккаунт уже существует, используй вход.");
+  }catch(error){setStatus("Ошибка регистрации: "+(error?.message||"не удалось связаться с сервером."));}
 });
 $("createSpaceForm").addEventListener("submit",async event=>{
   event.preventDefault();
