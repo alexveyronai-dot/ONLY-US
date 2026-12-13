@@ -139,7 +139,7 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"space_id=eq."+state.spaceId},async()=>{
       try { await loadRemoteData(); } catch(error) { setStatus("Не удалось обновить чат: "+error.message); }
     })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"moments",filter:"space_id=eq."+state.spaceId},payload=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"moments",filter:"space_id=eq."+state.spaceId},async payload=>{
       const row=payload.new;
       if(!state.moments.some(item=>item.id===row.id)){
         let photoUrl="";if(row.attachment_path){const {data}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);photoUrl=data?.signedUrl||"";}
