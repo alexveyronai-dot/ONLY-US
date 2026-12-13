@@ -294,25 +294,42 @@ end;
 $$;
 
 
--- Private WebRTC signaling channel for the two members of a space.
--- Client subscribes to only-us-call:<space UUID> with config.private = true.
-drop policy if exists "Only US call channel members can receive signals" on realtime.messages;
-drop policy if exists "Only US call channel members can send signals" on realtime.messages;
-create policy "Only US call channel members can receive signals"
-on realtime.messages for select to authenticated
-using (
-  extension = 'broadcast'
-  and split_part(realtime.topic(), ':', 1) = 'only-us-call'
-  and exists (select 1 from public.space_members sm
-    where sm.user_id = (select auth.uid())
-      and sm.space_id::text = split_part(realtime.topic(), ':', 2))
+
+-- One-to-one WebRTC signaling. SDP and ICE are visible only to members of the same space.
+create table if not exists public.call_signals (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  event text not null check (event in ('call-offer','call-answer','call-ice','call-reject','call-hangup')),
+  payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  check (octet_length(payload::text) <= 100000)
 );
-create policy "Only US call channel members can send signals"
-on realtime.messages for insert to authenticated
-with check (
-  extension = 'broadcast'
-  and split_part(realtime.topic(), ':', 1) = 'only-us-call'
-  and exists (select 1 from public.space_members sm
-    where sm.user_id = (select auth.uid())
-      and sm.space_id::text = split_part(realtime.topic(), ':', 2))
+alter table public.call_signals enable row level security;
+grant select,insert,delete on public.call_signals to authenticated;
+drop policy if exists "Space members can read call signals" on public.call_signals;
+drop policy if exists "Space members can send own call signals" on public.call_signals;
+drop policy if exists "Space members can clear call signals" on public.call_signals;
+create policy "Space members can read call signals" on public.call_signals
+for select to authenticated using (exists (
+  select 1 from public.space_members sm
+  where sm.space_id=call_signals.space_id and sm.user_id=(select auth.uid())
+));
+create policy "Space members can send own call signals" on public.call_signals
+for insert to authenticated with check (
+  sender_id=(select auth.uid()) and exists (
+    select 1 from public.space_members sm
+    where sm.space_id=call_signals.space_id and sm.user_id=(select auth.uid())
+  )
 );
+create policy "Space members can clear call signals" on public.call_signals
+for delete to authenticated using (exists (
+  select 1 from public.space_members sm
+  where sm.space_id=call_signals.space_id and sm.user_id=(select auth.uid())
+));
+do $$
+begin
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='call_signals') then
+    alter publication supabase_realtime add table public.call_signals;
+  end if;
+end $$;
