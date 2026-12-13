@@ -1,7 +1,7 @@
 // ONLY US Supabase connection settings.
-// Paste your Supabase Project URL and publishable/anon key below.
-// Never put a service_role key in this file or in GitHub.
+// The publishable key is intended for client-side use with RLS enabled.
+// Never put a service_role or secret key in this file or in GitHub.
 window.ONLY_US_CONFIG = {
-  url: "YOUR_SUPABASE_PROJECT_URL",
-  anonKey: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+  url: "https://cwytgjfdnehsvsofevtx.supabase.co",
+  anonKey: "sb_publishable_aG4_V8SCjbuThn2Bh6F4GQ_b-Cw3zq9"
 };
