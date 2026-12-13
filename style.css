@@ -109,3 +109,7 @@ input:focus,textarea:focus{border-color:var(--white)}
 .auth-gate .auth-actions{grid-template-columns:1fr}
 .auth-gate .outline-button{min-height:46px}
 .auth-gate .setup-hint{color:rgba(255,255,255,.65);text-align:center}
+
+
+.resend-confirmation-button{width:100%;margin-top:10px}
+.resend-confirmation-button:disabled{opacity:.5;cursor:wait}
