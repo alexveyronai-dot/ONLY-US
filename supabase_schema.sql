@@ -252,3 +252,38 @@ grant select on public.space_members to authenticated;
 grant select, insert on public.messages to authenticated;
 grant select, insert on public.moments to authenticated;
 grant select, insert, update on public.space_profiles to authenticated;
+
+ 
+-- Reactions on chat messages
+create table if not exists public.message_reactions (
+  id uuid primary key default gen_random_uuid(),
+  message_id uuid not null references public.messages(id) on delete cascade,
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  emoji text not null check (emoji in ('❤️','😂','🥺','🔥')),
+  created_at timestamptz not null default now(),
+  unique (message_id,user_id,emoji)
+);
+create index if not exists message_reactions_message_idx on public.message_reactions(message_id);
+alter table public.message_reactions enable row level security;
+drop policy if exists "Members can read reactions in their space" on public.message_reactions;
+create policy "Members can read reactions in their space" on public.message_reactions for select to authenticated
+using (exists(select 1 from public.space_members m where m.space_id=message_reactions.space_id and m.user_id=(select auth.uid())));
+drop policy if exists "Members can add their own reactions" on public.message_reactions;
+create policy "Members can add their own reactions" on public.message_reactions for insert to authenticated
+with check (
+ user_id=(select auth.uid())
+ and exists(select 1 from public.space_members m where m.space_id=message_reactions.space_id and m.user_id=(select auth.uid()))
+ and exists(select 1 from public.messages msg where msg.id=message_reactions.message_id and msg.space_id=message_reactions.space_id)
+);
+drop policy if exists "Users can remove their own reactions" on public.message_reactions;
+create policy "Users can remove their own reactions" on public.message_reactions for delete to authenticated
+using (user_id=(select auth.uid()));
+grant select,insert,delete on public.message_reactions to authenticated;
+do $$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='message_reactions') then
+  alter publication supabase_realtime add table public.message_reactions;
+ end if;
+end;
+$$;
