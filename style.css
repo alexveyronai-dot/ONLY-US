@@ -96,3 +96,16 @@ input:focus,textarea:focus{border-color:var(--white)}
 .call-panel p{margin:0;font-size:13px;line-height:1.4}
 .call-actions{display:flex;gap:8px}
 .call-actions button{flex:1}
+
+/* Dedicated authentication gate */
+.auth-gate{min-height:100dvh;display:grid;place-items:center;padding:28px 20px;background:#000;color:#fff}
+.auth-gate-card{width:min(100%,390px);display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.auth-gate-cat{width:76px;height:76px;object-fit:contain;align-self:center;margin-bottom:28px}
+.auth-gate-card h1{font-size:clamp(42px,12vw,58px);letter-spacing:.12em;margin:0 0 14px}
+.auth-gate-copy{font-size:13px;color:#fff;margin:0 0 18px}
+.auth-gate-status{min-height:38px;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.5;color:#fff;overflow-wrap:anywhere}
+.auth-gate .auth-form{margin-top:10px}
+.auth-gate .auth-form input{width:100%;background:#000;color:#fff;border:1px solid #fff;border-radius:10px;padding:14px}
+.auth-gate .auth-actions{grid-template-columns:1fr}
+.auth-gate .outline-button{min-height:46px}
+.auth-gate .setup-hint{color:rgba(255,255,255,.65);text-align:center}
