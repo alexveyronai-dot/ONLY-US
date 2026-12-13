@@ -86,3 +86,13 @@ input:focus,textarea:focus{border-color:var(--white)}
 .record-mode-button,.record-button,.record-mode-button{flex:1;text-align:left}
 .record-button{font-weight:750}
 .record-preview{font-size:11px;padding:6px 2px;color:var(--white)}
+
+.call-tools{display:flex;align-items:center;gap:8px;margin:10px 0 2px;color:var(--muted);font-size:11px}
+.call-tools>span{margin-right:auto;text-transform:uppercase;letter-spacing:.08em}
+.call-button{width:42px;height:42px;border:1px solid var(--white);border-radius:50%;background:transparent;color:var(--white);font-size:18px}
+.call-button:disabled{opacity:.35}
+.call-panel{border:1px solid var(--white);border-radius:14px;padding:14px;margin:12px 0;display:grid;gap:10px}
+.call-panel video{width:100%;max-height:280px;object-fit:cover;background:#000;border:1px solid #fff;border-radius:12px}
+.call-panel p{margin:0;font-size:13px;line-height:1.4}
+.call-actions{display:flex;gap:8px}
+.call-actions button{flex:1}
