@@ -56,12 +56,25 @@
         <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
+        <div class="record-tools">
+          <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить голосовое или видеокружок">🎙 Голосовое</button>
+          <button class="record-button" id="recordButton" type="button">Записать</button>
+          <button class="call-button" id="audioCallButton" type="button" aria-label="Аудиозвонок">☎</button>
+          <button class="call-button" id="videoCallButton" type="button" aria-label="Видеозвонок">▣</button>
+        </div>
+        <div class="record-preview" id="recordPreview" hidden></div>
         <form class="composer" id="messageForm">
           <label class="attachment-button" for="attachmentInput" aria-label="Добавить фото, видео или аудио">＋</label>
           <input id="attachmentInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/wav,audio/x-wav,audio/aac" hidden>
           <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Написать нам…" aria-label="Сообщение">
           <button class="send-button" type="submit" aria-label="Отправить сообщение">↑</button>
         </form>
+        <section class="call-panel" id="callPanel" hidden aria-live="polite">
+          <p id="callStatus">Звонок</p>
+          <video id="localCallVideo" autoplay muted playsinline></video>
+          <video id="remoteCallVideo" autoplay playsinline></video>
+          <button class="record-button" id="endCallButton" type="button">Завершить звонок</button>
+        </section>
       </section>
 
       <section class="view" id="view-moments" aria-labelledby="momentsTitle">
