@@ -33,13 +33,24 @@ create table if not exists public.moments (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.space_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  display_name text not null default 'Я' check (char_length(display_name) between 1 and 40),
+  status text not null default '' check (char_length(status) <= 80),
+  updated_at timestamptz not null default now(),
+  unique (space_id, user_id)
+);
+
 create index if not exists messages_space_created_idx on public.messages(space_id, created_at);
 create index if not exists moments_space_created_idx on public.moments(space_id, created_at desc);
+create index if not exists space_profiles_space_idx on public.space_profiles(space_id);
 
 alter table public.spaces enable row level security;
 alter table public.space_members enable row level security;
 alter table public.messages enable row level security;
 alter table public.moments enable row level security;
+alter table public.space_profiles enable row level security;
 
 drop policy if exists "Members can read their spaces" on public.spaces;
 create policy "Members can read their spaces" on public.spaces for select to authenticated
@@ -64,6 +75,19 @@ using (exists (select 1 from public.space_members m where m.space_id = moments.s
 drop policy if exists "Members can create moments as themselves" on public.moments;
 create policy "Members can create moments as themselves" on public.moments for insert to authenticated
 with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = (select auth.uid())));
+
+drop policy if exists "Members can read profiles in their space" on public.space_profiles;
+create policy "Members can read profiles in their space" on public.space_profiles for select to authenticated
+using (exists (select 1 from public.space_members m where m.space_id = space_profiles.space_id and m.user_id = (select auth.uid())));
+
+drop policy if exists "Users can create their own profile in their space" on public.space_profiles;
+create policy "Users can create their own profile in their space" on public.space_profiles for insert to authenticated
+with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = space_profiles.space_id and m.user_id = (select auth.uid())));
+
+drop policy if exists "Users can update their own profile" on public.space_profiles;
+create policy "Users can update their own profile" on public.space_profiles for update to authenticated
+using (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = space_profiles.space_id and m.user_id = (select auth.uid())))
+with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = space_profiles.space_id and m.user_id = (select auth.uid())));
 
 -- Privileged implementation functions live in a non-exposed schema.
 create schema if not exists private;
@@ -154,9 +178,11 @@ grant execute on function public.join_our_space(text) to authenticated;
 
 alter publication supabase_realtime add table public.messages;
 alter publication supabase_realtime add table public.moments;
+alter publication supabase_realtime add table public.space_profiles;
 
 -- Explicit Data API grants for signed-in users.
 grant select on public.spaces to authenticated;
 grant select on public.space_members to authenticated;
 grant select, insert on public.messages to authenticated;
 grant select, insert on public.moments to authenticated;
+grant select, insert, update on public.space_profiles to authenticated;
