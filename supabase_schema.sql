@@ -35,8 +35,12 @@ create table if not exists public.moments (
   user_id uuid not null references auth.users(id) on delete cascade,
   title text not null check (char_length(title) between 1 and 100),
   note text not null default '' check (char_length(note) <= 1000),
+  attachment_path text,
+  attachment_name text,
   created_at timestamptz not null default now()
 );
+
+alter table public.moments add column if not exists attachment_path text, add column if not exists attachment_name text;
 
 alter table public.messages
   add column if not exists attachment_path text,
@@ -99,7 +103,8 @@ using (exists (select 1 from public.space_members m where m.space_id = moments.s
 
 drop policy if exists "Members can create moments as themselves" on public.moments;
 create policy "Members can create moments as themselves" on public.moments for insert to authenticated
-with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = (select auth.uid())));
+with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = (select auth.uid()))
+  and (attachment_path is null or (split_part(attachment_path,'/',1)=space_id::text and split_part(attachment_path,'/',2)=(select auth.uid())::text)));
 
 drop policy if exists "Members can read profiles in their space" on public.space_profiles;
 create policy "Members can read profiles in their space" on public.space_profiles for select to authenticated
