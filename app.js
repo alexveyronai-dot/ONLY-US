@@ -8,6 +8,7 @@ const state = (() => {
 state.messages ||= [];
 state.moments ||= [];
 state.names ||= ["Я", "Она"];
+state.profiles ||= [];
 state.spaceId ||= null;
 
 const config = window.ONLY_US_CONFIG || {};
@@ -43,10 +44,32 @@ function renderMoments(){
   root.innerHTML = state.moments.map(item => '<article class="moment-card"><h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
 }
 function renderNames(){
-  $("nameOne").value = state.names[0];
-  $("nameTwo").value = state.names[1];
-  $("avatarOne").textContent = (state.names[0] || "Я").trim().charAt(0).toUpperCase() || "Я";
-  $("avatarTwo").textContent = (state.names[1] || "♡").trim().charAt(0).toUpperCase() || "♡";
+  const own = state.profiles.find(profile => profile.user_id === currentUser?.id);
+  const partner = state.profiles.find(profile => profile.user_id !== currentUser?.id);
+  const ownName = own?.display_name || state.names[0] || "Я";
+  const partnerName = partner?.display_name || "Она";
+  $("nameOne").value = ownName;
+  $("statusOne").value = own?.status || "";
+  $("nameTwo").textContent = partnerName;
+  $("statusTwo").textContent = partner?.status || "Пока не заполнила профиль";
+  $("avatarOne").textContent = ownName.trim().charAt(0).toUpperCase() || "Я";
+  $("avatarTwo").textContent = partnerName.trim().charAt(0).toUpperCase() || "♡";
+}
+async function loadProfiles(){
+  if(!supabase || !currentUser || !state.spaceId) return;
+  const {data,error}=await supabase.from("space_profiles")
+    .select("user_id,display_name,status,updated_at")
+    .eq("space_id",state.spaceId);
+  if(error) throw error;
+  state.profiles=data||[];
+  if(!state.profiles.some(profile=>profile.user_id===currentUser.id)){
+    const {data:created,error:createError}=await supabase.from("space_profiles")
+      .insert({user_id:currentUser.id,space_id:state.spaceId,display_name:"Я",status:""})
+      .select("user_id,display_name,status,updated_at").single();
+    if(createError) throw createError;
+    state.profiles.push(created);
+  }
+  renderNames();
 }
 function showView(target){
   document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === "view-"+target));
@@ -91,6 +114,9 @@ function subscribeRealtime(){
         state.moments.unshift({id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU")});
         persist();renderMoments();
       }
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"space_profiles",filter:"space_id=eq."+state.spaceId},async()=>{
+      try { await loadProfiles(); } catch(error) { setStatus("Не удалось обновить профили: "+error.message); }
     }).subscribe();
 }
 async function refreshAccount(){
@@ -110,7 +136,8 @@ async function refreshAccount(){
     state.spaceId = null;
     state.messages = [];
     state.moments = [];
-    persist(); renderMessages(); renderMoments();
+    state.profiles = [];
+    persist(); renderMessages(); renderMoments(); renderNames();
     $("chatNotice").textContent = "Войди в аккаунт, чтобы открыть общее пространство и переписку.";
     setStatus("Подключение к Supabase установлено. Войди или создай аккаунт.");
     return;
@@ -124,11 +151,12 @@ async function refreshAccount(){
     setStatus("Общее пространство подключено. Сообщения и моменты синхронизируются.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
-    await loadRemoteData(); subscribeRealtime();
+    await loadRemoteData(); await loadProfiles(); subscribeRealtime();
   } else {
     state.messages = [];
     state.moments = [];
-    persist(); renderMessages(); renderMoments();
+    state.profiles = [];
+    persist(); renderMessages(); renderMoments(); renderNames();
     $("chatNotice").textContent = "Создай пространство или введи код приглашения второго участника, чтобы начать общую переписку.";
     setStatus("Аккаунт готов. Создай пространство или введи код приглашения.");
     $("createSpaceForm").hidden = false;
@@ -147,7 +175,10 @@ $("signUpButton").addEventListener("click",async()=>{
   if(!supabase) return;
   const email=$("authEmail").value.trim(),password=$("authPassword").value;
   if(!email || password.length<6){setStatus("Укажи почту и пароль не короче 6 символов.");return;}
-  const {data,error}=await supabase.auth.signUp({email,password});
+  const {data,error}=await supabase.auth.signUp({
+    email,password,
+    options:{emailRedirectTo:window.location.origin+window.location.pathname}
+  });
   if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
   setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.");
 });
@@ -199,16 +230,35 @@ $("momentForm").addEventListener("submit",async event=>{
   }
   $("momentTitle").value="";$("momentNote").value="";
 });
-$("saveProfiles").addEventListener("click",()=>{
-  state.names=[$("nameOne").value.trim()||"Я",$("nameTwo").value.trim()||"Она"];
-  persist();renderNames();$("saveProfiles").textContent="Сохранено";
-  setTimeout(()=>$("saveProfiles").textContent="Сохранить имена",1400);
+$("saveProfiles").addEventListener("click",async()=>{
+  const display_name=$("nameOne").value.trim()||"Я";
+  const status=$("statusOne").value.trim();
+  if(supabase && currentUser && state.spaceId){
+    const {data,error}=await supabase.from("space_profiles")
+      .upsert({user_id:currentUser.id,space_id:state.spaceId,display_name,status},{onConflict:"user_id"})
+      .select("user_id,display_name,status,updated_at").single();
+    if(error){setStatus("Не удалось сохранить профиль: "+error.message);return;}
+    state.profiles=state.profiles.filter(profile=>profile.user_id!==currentUser.id);
+    state.profiles.push(data);
+    renderNames();
+    setStatus("Профиль сохранён и доступен второму участнику.");
+  } else {
+    state.names[0]=display_name;
+    persist();
+    $("avatarOne").textContent=display_name.charAt(0).toUpperCase()||"Я";
+    $("profileHint").textContent="Имя сохранено на этом устройстве. Чтобы поделиться профилем, сначала подключи общее пространство.";
+  }
+  $("saveProfiles").textContent="Сохранено";
+  setTimeout(()=>$("saveProfiles").textContent="Сохранить мой профиль",1400);
 });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 renderMessages();renderMoments();renderNames();
 if(supabase){
-  supabase.auth.onAuthStateChange(()=>{refreshAccount().catch(error=>setStatus(error.message));});
+  // Defer work until after the auth event callback releases the internal auth lock.
+  supabase.auth.onAuthStateChange(()=>{
+    setTimeout(()=>refreshAccount().catch(error=>setStatus(error.message)),0);
+  });
 }
 refreshAccount().catch(error=>setStatus("Ошибка подключения: "+error.message));
