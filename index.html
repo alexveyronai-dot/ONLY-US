@@ -29,7 +29,31 @@
           </div>
           <span class="online-mark" title="Локальный режим"></span>
         </div>
-        <div class="chat-notice" id="chatNotice">Пока это личный черновик на этом устройстве. Общую синхронизацию подключим следующим этапом.</div>
+        <section class="account-panel" id="accountPanel">
+          <p class="eyebrow">ОБЩИЙ ДОСТУП</p>
+          <p id="connectionStatus">Сначала подключим базу данных Supabase.</p>
+          <form id="authForm" class="auth-form">
+            <input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" required>
+            <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль (минимум 6 символов)" aria-label="Пароль" required>
+            <div class="auth-actions">
+              <button class="outline-button" type="submit" data-auth="signin">Войти</button>
+              <button class="outline-button" type="button" id="signUpButton">Создать аккаунт</button>
+            </div>
+          </form>
+          <div id="spacePanel" hidden>
+            <p id="signedInAs"></p>
+            <form id="createSpaceForm" class="auth-form">
+              <button class="outline-button" type="submit">Создать наше пространство</button>
+            </form>
+            <form id="joinSpaceForm" class="auth-form">
+              <input id="inviteCode" maxlength="12" autocomplete="off" placeholder="Код приглашения" aria-label="Код приглашения">
+              <button class="outline-button" type="submit">Присоединиться</button>
+            </form>
+            <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
+          </div>
+          <p class="setup-hint" id="setupHint">Подключение ещё не настроено. Эта версия пока сохраняет данные локально на устройстве.</p>
+        </section>
+        <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <form class="composer" id="messageForm">
           <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Написать нам…" aria-label="Сообщение">
@@ -88,6 +112,6 @@
       <button class="nav-button" data-view="us" type="button"><span>♡</span><small>Мы</small></button>
     </nav>
   </div>
-  <script src="./app.js" defer></script>
+  <script src="./config.js"></script>\n  <script type="module" src="./app.js"></script>
 </body>
 </html>
