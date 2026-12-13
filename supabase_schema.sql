@@ -116,3 +116,9 @@ grant execute on function public.join_our_space(text) to authenticated;
 
 alter publication supabase_realtime add table public.messages;
 alter publication supabase_realtime add table public.moments;
+
+-- Explicit Data API grants for signed-in users.
+grant select on public.spaces to authenticated;
+grant select on public.space_members to authenticated;
+grant select, insert on public.messages to authenticated;
+grant select, insert on public.moments to authenticated;
