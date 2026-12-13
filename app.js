@@ -387,6 +387,35 @@ $("signUpButton").addEventListener("click",async()=>{
     setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Запрос обработан. Если адрес новый, проверь почту. Если аккаунт уже существует, используй вход.");
   }catch(error){setStatus("Ошибка регистрации: "+(error?.message||"не удалось связаться с сервером."));}
 });
+
+$("resendConfirmationButton").addEventListener("click",async()=>{
+  if(!supabase)return;
+  const email=$("authEmail").value.trim();
+  if(!email){setStatus("Сначала укажи электронную почту.");$("authEmail").focus();return;}
+  const button=$("resendConfirmationButton");
+  button.disabled=true;
+  setStatus("Запрашиваем новое письмо подтверждения…");
+  try{
+    const {error}=await supabase.auth.resend({
+      type:"signup",
+      email,
+      options:{emailRedirectTo:window.location.origin+window.location.pathname}
+    });
+    if(error){
+      const message=error.message||"не удалось отправить письмо.";
+      setStatus(message.toLowerCase().includes("rate")||message.includes("429")
+        ?"Сработал лимит отправки писем. Подожди немного и попробуй один раз позже."
+        :"Не удалось отправить письмо: "+message);
+      button.disabled=false;
+      return;
+    }
+    setStatus("Запрос принят. Если аккаунт ещё не подтверждён, письмо отправлено. Проверь «Входящие», «Спам» и «Промоакции».");
+    window.setTimeout(()=>{button.disabled=false;},60000);
+  }catch(error){
+    setStatus("Ошибка отправки письма: "+(error?.message||"не удалось связаться с сервером."));
+    button.disabled=false;
+  }
+});
 $("createSpaceForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const {data,error}=await supabase.rpc("create_our_space");
