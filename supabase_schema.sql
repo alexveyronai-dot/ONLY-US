@@ -1,0 +1,118 @@
+-- ONLY US: run this entire file in Supabase SQL Editor.
+create extension if not exists pgcrypto;
+
+create table if not exists public.spaces (
+  id uuid primary key default gen_random_uuid(),
+  invite_code text not null unique,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.space_members (
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (space_id, user_id),
+  unique (user_id)
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.moments (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.spaces(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 100),
+  note text not null default '' check (char_length(note) <= 1000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists messages_space_created_idx on public.messages(space_id, created_at);
+create index if not exists moments_space_created_idx on public.moments(space_id, created_at desc);
+
+alter table public.spaces enable row level security;
+alter table public.space_members enable row level security;
+alter table public.messages enable row level security;
+alter table public.moments enable row level security;
+
+drop policy if exists "Members can read their spaces" on public.spaces;
+create policy "Members can read their spaces" on public.spaces for select to authenticated
+using (exists (select 1 from public.space_members m where m.space_id = id and m.user_id = auth.uid()));
+
+drop policy if exists "Users can read own memberships" on public.space_members;
+create policy "Users can read own memberships" on public.space_members for select to authenticated
+using (user_id = auth.uid());
+
+drop policy if exists "Members can read messages" on public.messages;
+create policy "Members can read messages" on public.messages for select to authenticated
+using (exists (select 1 from public.space_members m where m.space_id = messages.space_id and m.user_id = auth.uid()));
+
+drop policy if exists "Members can send messages as themselves" on public.messages;
+create policy "Members can send messages as themselves" on public.messages for insert to authenticated
+with check (user_id = auth.uid() and exists (select 1 from public.space_members m where m.space_id = messages.space_id and m.user_id = auth.uid()));
+
+drop policy if exists "Members can read moments" on public.moments;
+create policy "Members can read moments" on public.moments for select to authenticated
+using (exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = auth.uid()));
+
+drop policy if exists "Members can create moments as themselves" on public.moments;
+create policy "Members can create moments as themselves" on public.moments for insert to authenticated
+with check (user_id = auth.uid() and exists (select 1 from public.space_members m where m.space_id = moments.space_id and m.user_id = auth.uid()));
+
+create or replace function public.create_our_space()
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_space_id uuid;
+  new_code text;
+begin
+  if auth.uid() is null then raise exception 'Нужно войти в аккаунт'; end if;
+  if exists (select 1 from public.space_members where user_id = auth.uid()) then
+    raise exception 'У тебя уже есть пространство';
+  end if;
+  new_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 10));
+  insert into public.spaces(invite_code, created_by) values (new_code, auth.uid()) returning id into new_space_id;
+  insert into public.space_members(space_id, user_id) values (new_space_id, auth.uid());
+  return new_space_id;
+end;
+$$;
+
+create or replace function public.join_our_space(p_invite_code text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_space public.spaces%rowtype;
+  member_count integer;
+begin
+  if auth.uid() is null then raise exception 'Нужно войти в аккаунт'; end if;
+  if exists (select 1 from public.space_members where user_id = auth.uid()) then
+    raise exception 'Этот аккаунт уже состоит в пространстве';
+  end if;
+  select * into target_space from public.spaces where invite_code = upper(trim(p_invite_code)) for update;
+  if target_space.id is null then raise exception 'Код приглашения не найден'; end if;
+  select count(*) into member_count from public.space_members where space_id = target_space.id;
+  if member_count >= 2 then raise exception 'В этом пространстве уже два участника'; end if;
+  insert into public.space_members(space_id, user_id) values (target_space.id, auth.uid());
+  return target_space.id;
+end;
+$$;
+
+revoke all on function public.create_our_space() from public;
+revoke all on function public.join_our_space(text) from public;
+grant execute on function public.create_our_space() to authenticated;
+grant execute on function public.join_our_space(text) to authenticated;
+
+alter publication supabase_realtime add table public.messages;
+alter publication supabase_realtime add table public.moments;
