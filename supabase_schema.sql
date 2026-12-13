@@ -20,8 +20,13 @@ create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   space_id uuid not null references public.spaces(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  content text not null check (char_length(content) between 1 and 2000),
-  created_at timestamptz not null default now()
+  content text not null,
+  attachment_path text,
+  attachment_type text check (attachment_type is null or attachment_type in ('image','video','audio')),
+  attachment_name text,
+  attachment_size bigint,
+  created_at timestamptz not null default now(),
+  check (char_length(content) <= 2000 and (char_length(content) >= 1 or attachment_path is not null))
 );
 
 create table if not exists public.moments (
@@ -32,6 +37,18 @@ create table if not exists public.moments (
   note text not null default '' check (char_length(note) <= 1000),
   created_at timestamptz not null default now()
 );
+
+alter table public.messages
+  add column if not exists attachment_path text,
+  add column if not exists attachment_type text,
+  add column if not exists attachment_name text,
+  add column if not exists attachment_size bigint;
+alter table public.messages drop constraint if exists messages_content_check;
+alter table public.messages add constraint messages_content_check
+  check (char_length(content) <= 2000 and (char_length(content) >= 1 or attachment_path is not null));
+alter table public.messages drop constraint if exists messages_attachment_type_check;
+alter table public.messages add constraint messages_attachment_type_check
+  check (attachment_type is null or attachment_type in ('image','video','audio'));
 
 create table if not exists public.space_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -66,7 +83,15 @@ using (exists (select 1 from public.space_members m where m.space_id = messages.
 
 drop policy if exists "Members can send messages as themselves" on public.messages;
 create policy "Members can send messages as themselves" on public.messages for insert to authenticated
-with check (user_id = (select auth.uid()) and exists (select 1 from public.space_members m where m.space_id = messages.space_id and m.user_id = (select auth.uid())));
+with check (
+  user_id = (select auth.uid())
+  and exists (select 1 from public.space_members m where m.space_id = messages.space_id and m.user_id = (select auth.uid()))
+  and (attachment_path is null or (
+    split_part(attachment_path,'/',1) = space_id::text
+    and split_part(attachment_path,'/',2) = (select auth.uid())::text
+    and attachment_type in ('image','video','audio')
+  ))
+);
 
 drop policy if exists "Members can read moments" on public.moments;
 create policy "Members can read moments" on public.moments for select to authenticated
@@ -179,6 +204,37 @@ grant execute on function public.join_our_space(text) to authenticated;
 alter publication supabase_realtime add table public.messages;
 alter publication supabase_realtime add table public.moments;
 alter publication supabase_realtime add table public.space_profiles;
+
+
+insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
+values ('only-us-media','only-us-media',false,52428800,array[
+  'image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm',
+  'audio/mpeg','audio/ogg','audio/webm','audio/mp4','audio/wav','audio/x-wav','audio/aac'
+])
+on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists "Members can read media in their space" on storage.objects;
+create policy "Members can read media in their space" on storage.objects for select to authenticated
+using (bucket_id='only-us-media' and exists (
+  select 1 from public.space_members m
+  where m.space_id::text=(storage.foldername(name))[1] and m.user_id=(select auth.uid())
+));
+
+drop policy if exists "Members can upload their own media" on storage.objects;
+create policy "Members can upload their own media" on storage.objects for insert to authenticated
+with check (bucket_id='only-us-media'
+  and (storage.foldername(name))[2]=(select auth.uid())::text
+  and exists (select 1 from public.space_members m
+    where m.space_id::text=(storage.foldername(name))[1] and m.user_id=(select auth.uid()))
+);
+
+drop policy if exists "Users can delete their own media" on storage.objects;
+create policy "Users can delete their own media" on storage.objects for delete to authenticated
+using (bucket_id='only-us-media'
+  and (storage.foldername(name))[2]=(select auth.uid())::text
+  and exists (select 1 from public.space_members m
+    where m.space_id::text=(storage.foldername(name))[1] and m.user_id=(select auth.uid()))
+);
 
 -- Explicit Data API grants for signed-in users.
 grant select on public.spaces to authenticated;
