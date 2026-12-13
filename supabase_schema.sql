@@ -109,7 +109,13 @@ begin
 end;
 $$;
 
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+do $
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$;
 revoke all on function public.create_our_space() from public;
 revoke all on function public.join_our_space(text) from public;
 grant execute on function public.create_our_space() to authenticated;
