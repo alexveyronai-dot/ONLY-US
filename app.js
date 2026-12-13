@@ -1,3 +1,5 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 const $ = (id) => document.getElementById(id);
 const KEY = "only-us-v1";
 const state = (() => {
@@ -6,25 +8,39 @@ const state = (() => {
 state.messages ||= [];
 state.moments ||= [];
 state.names ||= ["Я", "Она"];
+state.spaceId ||= null;
+
+const config = window.ONLY_US_CONFIG || {};
+const configured = Boolean(config.url && config.anonKey &&
+  !config.url.includes("YOUR_") && !config.anonKey.includes("YOUR_"));
+let supabase = null;
+let currentUser = null;
+let realtimeChannel = null;
+
+if (configured) {
+  try { supabase = createClient(config.url, config.anonKey); }
+  catch (error) { console.error("Supabase init failed", error); }
+}
 
 function persist(){ localStorage.setItem(KEY, JSON.stringify(state)); }
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
+function setStatus(message){ $("connectionStatus").textContent = message; }
 function renderMessages(){
   const root = $("messages");
   if(!state.messages.length){
     root.innerHTML = '<div class="empty-state">Здесь будут ваши сообщения.<br>Пока можно оставить первое.</div>';
     return;
   }
-  root.innerHTML = state.messages.map(item => '<article class="message">'+escapeHTML(item.text)+'<time>'+escapeHTML(item.time)+'</time></article>').join("");
+  root.innerHTML = state.messages.map(item => '<article class="message">'+escapeHTML(item.text)+'<time>'+escapeHTML(item.time || "")+'</time></article>').join("");
   root.scrollTop = root.scrollHeight;
 }
 function renderMoments(){
   $("momentCount").textContent = state.moments.length;
   const root = $("momentList");
   if(!state.moments.length){ root.innerHTML = '<div class="empty-state">Пока ни одного момента.<br>Самое время сохранить первый.</div>'; return; }
-  root.innerHTML = state.moments.map(item => '<article class="moment-card"><h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note)+'</p><time>'+escapeHTML(item.date)+'</time></article>').join("");
+  root.innerHTML = state.moments.map(item => '<article class="moment-card"><h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
 }
 function renderNames(){
   $("nameOne").value = state.names[0];
@@ -32,35 +48,157 @@ function renderNames(){
   $("avatarOne").textContent = (state.names[0] || "Я").trim().charAt(0).toUpperCase() || "Я";
   $("avatarTwo").textContent = (state.names[1] || "♡").trim().charAt(0).toUpperCase() || "♡";
 }
-document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => {
-  const target = button.dataset.view;
+function showView(target){
   document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === "view-"+target));
-  document.querySelectorAll(".nav-button").forEach(nav => nav.classList.toggle("active", nav === button));
-  location.hash = target;
+  document.querySelectorAll(".nav-button").forEach(nav => nav.classList.toggle("active", nav.dataset.view === target));
+}
+document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => {
+  showView(button.dataset.view);
+  location.hash = button.dataset.view;
 }));
 $("profileShortcut").addEventListener("click", () => document.querySelector('[data-view="us"]').click());
-$("messageForm").addEventListener("submit", event => {
+
+async function loadRemoteData(){
+  if(!supabase || !currentUser || !state.spaceId) return;
+  const [messagesResult, momentsResult] = await Promise.all([
+    supabase.from("messages").select("id,content,created_at,user_id").eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300),
+    supabase.from("moments").select("id,title,note,created_at").eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100)
+  ]);
+  if(messagesResult.error) throw messagesResult.error;
+  if(momentsResult.error) throw momentsResult.error;
+  state.messages = (messagesResult.data || []).map(row => ({
+    id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),userId:row.user_id
+  }));
+  state.moments = (momentsResult.data || []).map(row => ({
+    id:row.id,title:row.title,note:row.note || "",date:new Date(row.created_at).toLocaleDateString("ru-RU")
+  }));
+  persist(); renderMessages(); renderMoments();
+}
+function subscribeRealtime(){
+  if(!supabase || !state.spaceId) return;
+  if(realtimeChannel) supabase.removeChannel(realtimeChannel);
+  realtimeChannel = supabase.channel("only-us-"+state.spaceId)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"space_id=eq."+state.spaceId},payload=>{
+      const row=payload.new;
+      if(!state.messages.some(item=>item.id===row.id)){
+        state.messages.push({id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),userId:row.user_id});
+        persist();renderMessages();
+      }
+    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"moments",filter:"space_id=eq."+state.spaceId},payload=>{
+      const row=payload.new;
+      if(!state.moments.some(item=>item.id===row.id)){
+        state.moments.unshift({id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU")});
+        persist();renderMoments();
+      }
+    }).subscribe();
+}
+async function refreshAccount(){
+  if(!configured || !supabase){
+    setStatus("Supabase пока не подключён.");
+    $("authForm").hidden = true;
+    $("setupHint").textContent = "Нужно создать проект Supabase и добавить его URL и публичный anon key в config.js. До этого приложение работает локально.";
+    return;
+  }
+  const {data:{session}} = await supabase.auth.getSession();
+  currentUser = session?.user || null;
+  $("authForm").hidden = Boolean(currentUser);
+  $("spacePanel").hidden = !currentUser;
+  $("setupHint").textContent = currentUser ? "Аккаунт подключён. Создай пространство или введи код приглашения второго участника." : "Можно создать аккаунт по электронной почте. Если включено подтверждение почты, сначала подтверди адрес из письма.";
+  if(!currentUser){
+    setStatus("Подключение к Supabase установлено. Войди или создай аккаунт.");
+    state.spaceId = null; persist();
+    return;
+  }
+  $("signedInAs").textContent = "Вошли как: "+currentUser.email;
+  const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
+  if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
+  state.spaceId = membership?.space_id || null; persist();
+  if(state.spaceId){
+    setStatus("Общее пространство подключено. Сообщения и моменты синхронизируются.");
+    $("createSpaceForm").hidden = true;
+    $("joinSpaceForm").hidden = true;
+    await loadRemoteData(); subscribeRealtime();
+  } else {
+    setStatus("Аккаунт готов. Создай пространство или введи код приглашения.");
+    $("createSpaceForm").hidden = false;
+    $("joinSpaceForm").hidden = false;
+  }
+}
+$("authForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  const text = $("messageInput").value.trim();
+  if(!supabase) return;
+  const email=$("authEmail").value.trim(),password=$("authPassword").value;
+  const {error}=await supabase.auth.signInWithPassword({email,password});
+  if(error){setStatus("Не удалось войти: "+error.message);return;}
+  await refreshAccount();
+});
+$("signUpButton").addEventListener("click",async()=>{
+  if(!supabase) return;
+  const email=$("authEmail").value.trim(),password=$("authPassword").value;
+  if(!email || password.length<6){setStatus("Укажи почту и пароль не короче 6 символов.");return;}
+  const {data,error}=await supabase.auth.signUp({email,password});
+  if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
+  setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Аккаунт создан. Проверь почту и подтверди адрес, затем войди.");
+});
+$("createSpaceForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const {data,error}=await supabase.rpc("create_our_space");
+  if(error){setStatus("Не удалось создать пространство: "+error.message);return;}
+  state.spaceId=data;persist();await refreshAccount();
+  const {data:space}=await supabase.from("spaces").select("invite_code").eq("id",data).single();
+  if(space?.invite_code){setStatus("Пространство создано. Код для второго участника: "+space.invite_code);}
+});
+$("joinSpaceForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const code=$("inviteCode").value.trim().toUpperCase();
+  if(!code){setStatus("Введи код приглашения.");return;}
+  const {data,error}=await supabase.rpc("join_our_space",{p_invite_code:code});
+  if(error){setStatus("Не удалось присоединиться: "+error.message);return;}
+  state.spaceId=data;persist();await refreshAccount();
+});
+$("signOutButton").addEventListener("click",async()=>{
+  if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
+  await supabase.auth.signOut();state.spaceId=null;state.messages=[];state.moments=[];persist();
+  renderMessages();renderMoments();await refreshAccount();
+});
+$("messageForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const text=$("messageInput").value.trim();
   if(!text) return;
-  state.messages.push({text, time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
-  persist(); $("messageInput").value = ""; renderMessages();
+  if(supabase && currentUser && state.spaceId){
+    const {error}=await supabase.from("messages").insert({space_id:state.spaceId,user_id:currentUser.id,content:text});
+    if(error){setStatus("Сообщение не отправлено: "+error.message);return;}
+  } else {
+    state.messages.push({text,time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
+    persist();renderMessages();
+  }
+  $("messageInput").value="";
 });
-$("momentForm").addEventListener("submit", event => {
+$("momentForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  const title = $("momentTitle").value.trim();
-  const note = $("momentNote").value.trim();
-  if(!title && !note) return;
-  state.moments.unshift({title:title || "Без названия",note,date:new Date().toLocaleDateString("ru-RU")});
-  persist(); $("momentTitle").value = ""; $("momentNote").value = ""; renderMoments();
+  const title=$("momentTitle").value.trim(),note=$("momentNote").value.trim();
+  if(!title&&!note)return;
+  if(supabase && currentUser && state.spaceId){
+    const {error}=await supabase.from("moments").insert({space_id:state.spaceId,user_id:currentUser.id,title:title||"Без названия",note});
+    if(error){setStatus("Момент не сохранён: "+error.message);return;}
+    await loadRemoteData();
+  } else {
+    state.moments.unshift({title:title||"Без названия",note,date:new Date().toLocaleDateString("ru-RU")});
+    persist();renderMoments();
+  }
+  $("momentTitle").value="";$("momentNote").value="";
 });
-$("saveProfiles").addEventListener("click", () => {
-  state.names = [$("nameOne").value.trim() || "Я", $("nameTwo").value.trim() || "Она"];
-  persist(); renderNames();
-  $("saveProfiles").textContent = "Сохранено";
-  setTimeout(() => $("saveProfiles").textContent = "Сохранить имена", 1400);
+$("saveProfiles").addEventListener("click",()=>{
+  state.names=[$("nameOne").value.trim()||"Я",$("nameTwo").value.trim()||"Она"];
+  persist();renderNames();$("saveProfiles").textContent="Сохранено";
+  setTimeout(()=>$("saveProfiles").textContent="Сохранить имена",1400);
 });
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
-renderMessages(); renderMoments(); renderNames();
+renderMessages();renderMoments();renderNames();
+if(supabase){
+  supabase.auth.onAuthStateChange(()=>{refreshAccount().catch(error=>setStatus(error.message));});
+}
+refreshAccount().catch(error=>setStatus("Ошибка подключения: "+error.message));
