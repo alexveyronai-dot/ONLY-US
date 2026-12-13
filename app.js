@@ -259,6 +259,49 @@ $("messages").addEventListener("click",async event=>{
   if(result.error){setStatus("Не удалось поставить реакцию: "+result.error.message);button.disabled=false;return;}
   await loadRemoteData();
 });
+let recordingMode="audio",activeRecorder=null,recordingStream=null,recordingChunks=[],recordingTimer=null;
+$("recordModeToggle").addEventListener("click",()=>{
+  if(activeRecorder?.state==="recording")return;
+  recordingMode=recordingMode==="audio"?"video":"audio";
+  $("recordModeToggle").textContent=recordingMode==="audio"?"🎙 Голосовое":"◉ Видеокружок";
+});
+$("recordButton").addEventListener("click",async()=>{
+  if(activeRecorder?.state==="recording"){activeRecorder.stop();return;}
+  if(!supabase||!currentUser||!state.spaceId){setStatus("Сначала войди в аккаунт и подключись к общему пространству.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setStatus("Запись не поддерживается этим браузером. Обнови Chrome или Safari.");return;}
+  try{
+    recordingStream=await navigator.mediaDevices.getUserMedia({audio:true,video:recordingMode==="video"?{facingMode:"user",width:{ideal:480},height:{ideal:480}}:false});
+    const candidates=recordingMode==="video"
+      ?["video/webm;codecs=vp8,opus","video/webm","video/mp4"]
+      :["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+    const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    activeRecorder=new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
+    recordingChunks=[];
+    activeRecorder.ondataavailable=event=>{if(event.data?.size)recordingChunks.push(event.data);};
+    activeRecorder.onstop=async()=>{
+      clearTimeout(recordingTimer);
+      const type=activeRecorder.mimeType||recordingChunks[0]?.type||(recordingMode==="video"?"video/webm":"audio/webm");
+      const ext=type.includes("mp4")?"mp4":type.includes("ogg")?"ogg":"webm";
+      const blob=new Blob(recordingChunks,{type});
+      recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;
+      activeRecorder=null;
+      if(!blob.size){setStatus("Запись пустая. Попробуй ещё раз.");$("recordButton").textContent="Записать";return;}
+      selectedAttachment=new File([blob],(recordingMode==="video"?"videocircle-":"voice-")+Date.now()+"."+ext,{type,lastModified:Date.now()});
+      $("attachmentPreview").hidden=false;
+      $("attachmentPreview").textContent=(recordingMode==="video"?"Видеокружок":"Голосовое")+" готово · "+(blob.size/1024/1024).toFixed(1)+" МБ · отправляю…";
+      $("messageForm").requestSubmit();
+      $("recordButton").textContent="Записать";
+    };
+    activeRecorder.start(250);
+    $("recordButton").textContent="Остановить";
+    $("recordPreview").hidden=false;
+    $("recordPreview").textContent=recordingMode==="video"?"● Идёт запись видеокружка · максимум 60 секунд":"● Идёт запись голосового · максимум 120 секунд";
+    recordingTimer=setTimeout(()=>{if(activeRecorder?.state==="recording")activeRecorder.stop();},recordingMode==="video"?60000:120000);
+  }catch(error){
+    recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;
+    setStatus("Не удалось включить камеру или микрофон: "+error.message);
+  }
+});
 let selectedAttachment=null;
 $("attachmentInput").addEventListener("change",()=>{
   const file=$("attachmentInput").files?.[0]||null;
@@ -311,6 +354,7 @@ $("messageForm").addEventListener("submit",async event=>{
   $("attachmentInput").value="";
   selectedAttachment=null;
   $("attachmentPreview").hidden=true;
+  $("recordPreview").hidden=true;
 });
 let selectedMomentPhoto=null;
 $("momentPhotoInput").addEventListener("change",()=>{
