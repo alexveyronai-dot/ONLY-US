@@ -88,20 +88,23 @@
           <div class="avatar" id="avatarOne">Я</div>
           <div class="profile-fields">
             <label for="nameOne">Твоё имя</label>
-            <input id="nameOne" maxlength="40" value="Я">
+            <input id="nameOne" maxlength="40" value="Я" placeholder="Как тебя называть">
+            <label for="statusOne">Твой статус</label>
+            <input id="statusOne" maxlength="80" value="" placeholder="Что у тебя сейчас на душе…">
           </div>
         </div>
         <div class="profile-card">
           <div class="avatar avatar-outline" id="avatarTwo">♡</div>
           <div class="profile-fields">
-            <label for="nameTwo">Её имя</label>
-            <input id="nameTwo" maxlength="40" value="Она">
+            <label>Её профиль</label>
+            <p class="partner-name" id="nameTwo">Она</p>
+            <p class="partner-status" id="statusTwo">Пока не заполнила профиль</p>
           </div>
         </div>
-        <button class="outline-button full-width" id="saveProfiles" type="button">Сохранить имена</button>
+        <button class="outline-button full-width" id="saveProfiles" type="button">Сохранить мой профиль</button>
         <div class="settings-note">
-          <p class="eyebrow">СЕЙЧАС</p>
-          <p>Это первая рабочая оболочка. Данные пока хранятся только в браузере этого телефона. Вход для двоих, синхронизация, фото, голосовые и уведомления ещё впереди.</p>
+          <p class="eyebrow">ОБЩИЙ ПРОФИЛЬ</p>
+          <p id="profileHint">После подключения второго участника вы будете видеть изменения профилей друг друга. Имя и статус сохраняются в общем пространстве.</p>
         </div>
       </section>
     </main>
