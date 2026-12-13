@@ -50,3 +50,13 @@ input:focus,textarea:focus{border-color:var(--white)}
 .nav-button small{font-size:10px;letter-spacing:.04em}
 .nav-button.active{color:var(--white)}
 @media(min-width:600px){.app-shell{padding-left:28px;padding-right:28px}.view{padding-top:48px}.messages{min-height:48vh}}
+
+.account-panel{border:1px solid var(--line);border-radius:14px;padding:15px;margin:0 0 16px}
+.account-panel>p:not(.eyebrow),.setup-hint{font-size:12px;line-height:1.5;color:var(--muted)}
+.auth-form{display:grid;gap:9px;margin:12px 0}
+.auth-form input{width:100%;background:transparent;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--white);outline:none}
+.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.auth-actions .outline-button{font-size:12px;padding:11px 7px}
+.text-button{background:transparent;border:0;text-decoration:underline;color:var(--muted);padding:8px 0;font-size:12px}
+.setup-hint{margin:10px 0 0}
+[hidden]{display:none!important}
