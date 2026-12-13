@@ -34,6 +34,7 @@ function renderMessages(){
     root.innerHTML = '<div class="empty-state">Здесь будут ваши сообщения.<br>Пока можно оставить первое.</div>';
     return;
   }
+  const emojis=["❤️","😂","🥺","🔥"];
   root.innerHTML = state.messages.map(item => {
     let media = "";
     if(item.mediaUrl && item.attachmentType === "image"){
@@ -43,7 +44,13 @@ function renderMessages(){
     } else if(item.mediaUrl && item.attachmentType === "audio"){
       media = '<audio class="message-media message-media-audio" controls preload="none" src="'+escapeHTML(item.mediaUrl)+'"></audio>';
     }
-    return '<article class="message"><div class="message-caption">'+escapeHTML(item.text||"")+'</div>'+media+'<time>'+escapeHTML(item.time||"")+'</time></article>';
+    const reactions=emojis.map(emoji=>{
+      const users=item.reactions||[];
+      const count=users.filter(reaction=>reaction.emoji===emoji).length;
+      const mine=users.some(reaction=>reaction.emoji===emoji&&reaction.user_id===currentUser?.id);
+      return '<button class="reaction-button'+(mine?' selected':'')+'" type="button" data-message-id="'+escapeHTML(item.id||"")+'" data-emoji="'+emoji+'" aria-label="Реакция '+emoji+'">'+emoji+(count?' <span>'+count+'</span>':'')+'</button>';
+    }).join("");
+    return '<article class="message"><div class="message-caption">'+escapeHTML(item.text||"")+'</div>'+media+'<time>'+escapeHTML(item.time||"")+'</time><div class="message-reactions">'+reactions+'</div></article>';
   }).join("");
   root.scrollTop = root.scrollHeight;
 }
@@ -99,6 +106,13 @@ async function loadRemoteData(){
   ]);
   if(messagesResult.error) throw messagesResult.error;
   if(momentsResult.error) throw momentsResult.error;
+  const messageIds=(messagesResult.data||[]).map(row=>row.id);
+  let reactions=[];
+  if(messageIds.length){
+    const {data,error}=await supabase.from("message_reactions").select("message_id,user_id,emoji").in("message_id",messageIds);
+    if(error) throw error;
+    reactions=data||[];
+  }
   state.messages = await Promise.all((messagesResult.data || []).map(async row => {
     let mediaUrl = "";
     if(row.attachment_path){
@@ -107,7 +121,8 @@ async function loadRemoteData(){
     }
     return {
       id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),
-      userId:row.user_id,mediaUrl,attachmentType:row.attachment_type,attachmentName:row.attachment_name,attachmentSize:row.attachment_size
+      userId:row.user_id,mediaUrl,attachmentType:row.attachment_type,attachmentName:row.attachment_name,attachmentSize:row.attachment_size,
+      reactions:reactions.filter(reaction=>reaction.message_id===row.id)
     };
   }));
   state.moments = (momentsResult.data || []).map(row => ({
@@ -131,6 +146,9 @@ function subscribeRealtime(){
     })
     .on("postgres_changes",{event:"*",schema:"public",table:"space_profiles",filter:"space_id=eq."+state.spaceId},async()=>{
       try { await loadProfiles(); } catch(error) { setStatus("Не удалось обновить профили: "+error.message); }
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions",filter:"space_id=eq."+state.spaceId},async()=>{
+      try { await loadRemoteData(); } catch(error) { setStatus("Не удалось обновить реакции: "+error.message); }
     }).subscribe();
 }
 async function refreshAccount(){
@@ -216,6 +234,27 @@ $("signOutButton").addEventListener("click",async()=>{
   if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
   await supabase.auth.signOut();state.spaceId=null;state.messages=[];state.moments=[];persist();
   renderMessages();renderMoments();await refreshAccount();
+});
+$("messages").addEventListener("click",async event=>{
+  const button=event.target.closest(".reaction-button");
+  if(!button) return;
+  if(!supabase||!currentUser||!state.spaceId){setStatus("Реакции синхронизируются после входа в общее пространство.");return;}
+  const messageId=button.dataset.messageId,emoji=button.dataset.emoji;
+  if(!messageId||!["❤️","😂","🥺","🔥"].includes(emoji)) return;
+  button.disabled=true;
+  const existing=state.messages.find(message=>message.id===messageId)?.reactions||[];
+  const already=existing.some(reaction=>reaction.emoji===emoji&&reaction.user_id===currentUser.id);
+  let result;
+  if(already){
+    result=await supabase.from("message_reactions").delete()
+      .eq("message_id",messageId).eq("user_id",currentUser.id).eq("emoji",emoji);
+  } else {
+    result=await supabase.from("message_reactions").insert({
+      message_id:messageId,space_id:state.spaceId,user_id:currentUser.id,emoji
+    });
+  }
+  if(result.error){setStatus("Не удалось поставить реакцию: "+result.error.message);button.disabled=false;return;}
+  await loadRemoteData();
 });
 let selectedAttachment=null;
 $("attachmentInput").addEventListener("change",()=>{
