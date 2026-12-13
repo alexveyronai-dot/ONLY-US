@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="ONLY US — приватное пространство для двоих">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./cat.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>ONLY US</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#chat" aria-label="ONLY US">
+        <img src="./cat.svg" alt="" class="brand-cat">
+        <span>ONLY US</span>
+      </a>
+      <button class="icon-button" id="profileShortcut" aria-label="Открыть профиль">♡</button>
+    </header>
+
+    <main id="mainContent">
+      <section class="view active" id="view-chat" aria-labelledby="chatTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">НАШЕ ПРОСТРАНСТВО</p>
+            <h1 id="chatTitle">Только мы.</h1>
+          </div>
+          <span class="online-mark" title="Локальный режим"></span>
+        </div>
+        <div class="chat-notice" id="chatNotice">Пока это личный черновик на этом устройстве. Общую синхронизацию подключим следующим этапом.</div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <form class="composer" id="messageForm">
+          <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Написать нам…" aria-label="Сообщение">
+          <button class="send-button" type="submit" aria-label="Отправить сообщение">↑</button>
+        </form>
+      </section>
+
+      <section class="view" id="view-moments" aria-labelledby="momentsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">НАША ИСТОРИЯ</p>
+            <h1 id="momentsTitle">Моменты.</h1>
+          </div>
+          <span class="counter" id="momentCount">0</span>
+        </div>
+        <form class="moment-form" id="momentForm">
+          <input id="momentTitle" type="text" maxlength="100" placeholder="Название момента" aria-label="Название момента">
+          <textarea id="momentNote" maxlength="1000" rows="3" placeholder="Что хочется запомнить…" aria-label="Описание момента"></textarea>
+          <button class="outline-button" type="submit">Сохранить момент</button>
+        </form>
+        <div class="moment-list" id="momentList"></div>
+      </section>
+
+      <section class="view" id="view-us" aria-labelledby="usTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ДВА ЧЕЛОВЕКА · ОДНО МЕСТО</p>
+            <h1 id="usTitle">Мы.</h1>
+          </div>
+        </div>
+        <div class="profile-card">
+          <div class="avatar" id="avatarOne">Я</div>
+          <div class="profile-fields">
+            <label for="nameOne">Твоё имя</label>
+            <input id="nameOne" maxlength="40" value="Я">
+          </div>
+        </div>
+        <div class="profile-card">
+          <div class="avatar avatar-outline" id="avatarTwo">♡</div>
+          <div class="profile-fields">
+            <label for="nameTwo">Её имя</label>
+            <input id="nameTwo" maxlength="40" value="Она">
+          </div>
+        </div>
+        <button class="outline-button full-width" id="saveProfiles" type="button">Сохранить имена</button>
+        <div class="settings-note">
+          <p class="eyebrow">СЕЙЧАС</p>
+          <p>Это первая рабочая оболочка. Данные пока хранятся только в браузере этого телефона. Вход для двоих, синхронизация, фото, голосовые и уведомления ещё впереди.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-button active" data-view="chat" type="button"><span>⌂</span><small>Чат</small></button>
+      <button class="nav-button" data-view="moments" type="button"><span>✧</span><small>Моменты</small></button>
+      <button class="nav-button" data-view="us" type="button"><span>♡</span><small>Мы</small></button>
+    </nav>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
