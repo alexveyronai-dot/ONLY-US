@@ -11,7 +11,25 @@
   <title>ONLY US</title>
 </head>
 <body>
-  <div class="app-shell">
+  <section class="auth-gate" id="authGate" aria-labelledby="authGateTitle">
+    <div class="auth-gate-card">
+      <img src="./cat.svg" class="auth-gate-cat" alt="">
+      <p class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО ДЛЯ ДВОИХ</p>
+      <h1 id="authGateTitle">ONLY US</h1>
+      <p class="auth-gate-copy">Сначала войди в свой аккаунт.</p>
+      <p id="connectionStatus" class="auth-gate-status" role="status" aria-live="polite">Проверяем подключение…</p>
+      <form id="authForm" class="auth-form">
+        <input id="authEmail" type="email" autocomplete="username" placeholder="Электронная почта" aria-label="Электронная почта" required>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль" aria-label="Пароль" required>
+        <div class="auth-actions">
+          <button class="outline-button" type="submit">Войти</button>
+          <button class="outline-button" type="button" id="signUpButton">Создать аккаунт</button>
+        </div>
+      </form>
+      <p class="setup-hint" id="setupHint">Войди, чтобы открыть ONLY US.</p>
+    </div>
+  </section>
+  <div class="app-shell" id="appShell" hidden>
     <header class="topbar">
       <a class="brand" href="#chat" aria-label="ONLY US">
         <img src="./cat.svg" alt="" class="brand-cat">
@@ -30,16 +48,8 @@
           <span class="online-mark" title="Локальный режим"></span>
         </div>
         <section class="account-panel" id="accountPanel">
-          <p class="eyebrow">ОБЩИЙ ДОСТУП</p>
-          <p id="connectionStatus">Сначала подключим базу данных Supabase.</p>
-          <form id="authForm" class="auth-form">
-            <input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта" aria-label="Электронная почта" required>
-            <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль (минимум 6 символов)" aria-label="Пароль" required>
-            <div class="auth-actions">
-              <button class="outline-button" type="submit" data-auth="signin">Войти</button>
-              <button class="outline-button" type="button" id="signUpButton">Создать аккаунт</button>
-            </div>
-          </form>
+          <p class="eyebrow">АККАУНТ</p>
+          <p id="appConnectionStatus">Аккаунт подключён.</p>
           <div id="spacePanel" hidden>
             <p id="signedInAs"></p>
             <form id="createSpaceForm" class="auth-form">
@@ -51,7 +61,6 @@
             </form>
             <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
           </div>
-          <p class="setup-hint" id="setupHint">Подключение ещё не настроено. Эта версия пока сохраняет данные локально на устройстве.</p>
         </section>
         <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" aria-live="polite"></div>
