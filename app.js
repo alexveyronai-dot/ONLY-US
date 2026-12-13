@@ -18,7 +18,7 @@ let supabase = null;
 let currentUser = null;
 let realtimeChannel = null;
 let callChannel = null,callChannelReady=false,peerConnection=null,localCallStream=null,remoteCallStream=null;
-let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[];
+let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[],pendingLocalIce=[],callSignalReadyForIce=false;
 
 if (configured) {
   try { supabase = createClient(config.url, config.anonKey); }
@@ -212,7 +212,7 @@ async function closeCall(sendSignal=false,eventName="call-hangup"){
   }
   if(peerConnection){peerConnection.onicecandidate=null;peerConnection.ontrack=null;peerConnection.close();peerConnection=null;}
   localCallStream?.getTracks().forEach(track=>track.stop());localCallStream=null;
-  remoteCallStream=null;queuedIceCandidates=[];pendingCallOffer=null;activeCallId=null;activeCallKind=null;
+  remoteCallStream=null;queuedIceCandidates=[];pendingLocalIce=[];callSignalReadyForIce=false;pendingCallOffer=null;activeCallId=null;activeCallKind=null;
   $("localCallVideo").srcObject=null;$("remoteCallVideo").srcObject=null;$("remoteCallAudio").srcObject=null;
   $("callPanel").hidden=true;
   $("acceptCallButton").hidden=true;$("declineCallButton").hidden=true;$("endCallButton").hidden=true;
@@ -230,7 +230,10 @@ async function createCallPeerConnection(){
   ]});
   localCallStream.getTracks().forEach(track=>peerConnection.addTrack(track,localCallStream));
   peerConnection.onicecandidate=event=>{
-    if(event.candidate&&activeCallId)sendCallSignal("call-ice",{candidate:event.candidate.toJSON()}).catch(error=>setStatus("Проблема с передачей сетевых данных звонка: "+error.message));
+    if(!event.candidate||!activeCallId)return;
+    const candidate=event.candidate.toJSON();
+    if(!callSignalReadyForIce){pendingLocalIce.push(candidate);return;}
+    sendCallSignal("call-ice",{candidate}).catch(error=>setStatus("Проблема с передачей сетевых данных звонка: "+error.message));
   };
   peerConnection.ontrack=event=>{
     if(!remoteCallStream)remoteCallStream=new MediaStream();
@@ -262,6 +265,8 @@ async function startCall(kind){
     const offer=await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
     await sendCallSignal("call-offer",{kind,description:peerConnection.localDescription.toJSON()});
+    callSignalReadyForIce=true;
+    for(const candidate of pendingLocalIce.splice(0))await sendCallSignal("call-ice",{candidate});
   }catch(error){await closeCall(false);setStatus("Не удалось начать звонок: "+error.message);}
 }
 async function acceptIncomingCall(){
@@ -279,6 +284,8 @@ async function acceptIncomingCall(){
     const answer=await peerConnection.createAnswer();
     await peerConnection.setLocalDescription(answer);
     await sendCallSignal("call-answer",{description:peerConnection.localDescription.toJSON()});
+    callSignalReadyForIce=true;
+    for(const candidate of pendingLocalIce.splice(0))await sendCallSignal("call-ice",{candidate});
   }catch(error){await closeCall(true,"call-reject");setStatus("Не удалось принять звонок: "+error.message);}
 }
 async function setupCallChannel(){
