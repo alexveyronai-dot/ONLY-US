@@ -34,7 +34,17 @@ function renderMessages(){
     root.innerHTML = '<div class="empty-state">Здесь будут ваши сообщения.<br>Пока можно оставить первое.</div>';
     return;
   }
-  root.innerHTML = state.messages.map(item => '<article class="message">'+escapeHTML(item.text)+'<time>'+escapeHTML(item.time || "")+'</time></article>').join("");
+  root.innerHTML = state.messages.map(item => {
+    let media = "";
+    if(item.mediaUrl && item.attachmentType === "image"){
+      media = '<img class="message-media" loading="lazy" src="'+escapeHTML(item.mediaUrl)+'" alt="'+escapeHTML(item.attachmentName||"Фото")+'">';
+    } else if(item.mediaUrl && item.attachmentType === "video"){
+      media = '<video class="message-media message-media-video" controls playsinline preload="metadata" src="'+escapeHTML(item.mediaUrl)+'"></video>';
+    } else if(item.mediaUrl && item.attachmentType === "audio"){
+      media = '<audio class="message-media message-media-audio" controls preload="none" src="'+escapeHTML(item.mediaUrl)+'"></audio>';
+    }
+    return '<article class="message"><div class="message-caption">'+escapeHTML(item.text||"")+'</div>'+media+'<time>'+escapeHTML(item.time||"")+'</time></article>';
+  }).join("");
   root.scrollTop = root.scrollHeight;
 }
 function renderMoments(){
@@ -84,13 +94,21 @@ $("profileShortcut").addEventListener("click", () => document.querySelector('[da
 async function loadRemoteData(){
   if(!supabase || !currentUser || !state.spaceId) return;
   const [messagesResult, momentsResult] = await Promise.all([
-    supabase.from("messages").select("id,content,created_at,user_id").eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300),
+    supabase.from("messages").select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size").eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300),
     supabase.from("moments").select("id,title,note,created_at").eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100)
   ]);
   if(messagesResult.error) throw messagesResult.error;
   if(momentsResult.error) throw momentsResult.error;
-  state.messages = (messagesResult.data || []).map(row => ({
-    id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),userId:row.user_id
+  state.messages = await Promise.all((messagesResult.data || []).map(async row => {
+    let mediaUrl = "";
+    if(row.attachment_path){
+      const {data,error}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);
+      if(!error) mediaUrl=data.signedUrl;
+    }
+    return {
+      id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),
+      userId:row.user_id,mediaUrl,attachmentType:row.attachment_type,attachmentName:row.attachment_name,attachmentSize:row.attachment_size
+    };
   }));
   state.moments = (momentsResult.data || []).map(row => ({
     id:row.id,title:row.title,note:row.note || "",date:new Date(row.created_at).toLocaleDateString("ru-RU")
@@ -101,12 +119,8 @@ function subscribeRealtime(){
   if(!supabase || !state.spaceId) return;
   if(realtimeChannel) supabase.removeChannel(realtimeChannel);
   realtimeChannel = supabase.channel("only-us-"+state.spaceId)
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"space_id=eq."+state.spaceId},payload=>{
-      const row=payload.new;
-      if(!state.messages.some(item=>item.id===row.id)){
-        state.messages.push({id:row.id,text:row.content,time:new Date(row.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),userId:row.user_id});
-        persist();renderMessages();
-      }
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"space_id=eq."+state.spaceId},async()=>{
+      try { await loadRemoteData(); } catch(error) { setStatus("Не удалось обновить чат: "+error.message); }
     })
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"moments",filter:"space_id=eq."+state.spaceId},payload=>{
       const row=payload.new;
@@ -203,18 +217,58 @@ $("signOutButton").addEventListener("click",async()=>{
   await supabase.auth.signOut();state.spaceId=null;state.messages=[];state.moments=[];persist();
   renderMessages();renderMoments();await refreshAccount();
 });
+let selectedAttachment=null;
+$("attachmentInput").addEventListener("change",()=>{
+  const file=$("attachmentInput").files?.[0]||null;
+  if(!file){selectedAttachment=null;$("attachmentPreview").hidden=true;return;}
+  if(file.size>50*1024*1024){
+    setStatus("Файл слишком большой. Максимум 50 МБ.");
+    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+  }
+  const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/x-wav","audio/aac"];
+  if(!allowed.includes(file.type)){
+    setStatus("Этот формат пока не поддерживается.");
+    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+  }
+  selectedAttachment=file;
+  $("attachmentPreview").hidden=false;
+  $("attachmentPreview").textContent="Прикреплено: "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+});
 $("messageForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const text=$("messageInput").value.trim();
-  if(!text) return;
+  if(!text&&!selectedAttachment) return;
+  if(selectedAttachment && (!supabase||!currentUser||!state.spaceId)){
+    setStatus("Чтобы отправлять файлы, войди и подключись к общему пространству.");
+    return;
+  }
   if(supabase && currentUser && state.spaceId){
-    const {error}=await supabase.from("messages").insert({space_id:state.spaceId,user_id:currentUser.id,content:text});
-    if(error){setStatus("Сообщение не отправлено: "+error.message);return;}
+    let attachment_path=null,attachment_type=null;
+    if(selectedAttachment){
+      const file=selectedAttachment;
+      attachment_type=file.type.startsWith("image/")?"image":file.type.startsWith("video/")?"video":"audio";
+      const extension=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"bin";
+      attachment_path=state.spaceId+"/"+currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+      const {error:uploadError}=await supabase.storage.from("only-us-media").upload(attachment_path,file,{contentType:file.type,upsert:false});
+      if(uploadError){setStatus("Не удалось загрузить файл: "+uploadError.message);return;}
+    }
+    const {error}=await supabase.from("messages").insert({
+      space_id:state.spaceId,user_id:currentUser.id,content:text||(selectedAttachment?.name||"Вложение"),
+      attachment_path,attachment_type,attachment_name:selectedAttachment?.name||null,attachment_size:selectedAttachment?.size||null
+    });
+    if(error){
+      if(attachment_path) await supabase.storage.from("only-us-media").remove([attachment_path]);
+      setStatus("Сообщение не отправлено: "+error.message);return;
+    }
+    await loadRemoteData();
   } else {
     state.messages.push({text,time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
     persist();renderMessages();
   }
   $("messageInput").value="";
+  $("attachmentInput").value="";
+  selectedAttachment=null;
+  $("attachmentPreview").hidden=true;
 });
 $("momentForm").addEventListener("submit",async event=>{
   event.preventDefault();
