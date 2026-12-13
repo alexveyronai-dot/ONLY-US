@@ -292,3 +292,27 @@ begin
  end if;
 end;
 $$;
+
+
+-- Private WebRTC signaling channel for the two members of a space.
+-- Client subscribes to only-us-call:<space UUID> with config.private = true.
+drop policy if exists "Only US call channel members can receive signals" on realtime.messages;
+drop policy if exists "Only US call channel members can send signals" on realtime.messages;
+create policy "Only US call channel members can receive signals"
+on realtime.messages for select to authenticated
+using (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'only-us-call'
+  and exists (select 1 from public.space_members sm
+    where sm.user_id = (select auth.uid())
+      and sm.space_id::text = split_part(realtime.topic(), ':', 2))
+);
+create policy "Only US call channel members can send signals"
+on realtime.messages for insert to authenticated
+with check (
+  extension = 'broadcast'
+  and split_part(realtime.topic(), ':', 1) = 'only-us-call'
+  and exists (select 1 from public.space_members sm
+    where sm.user_id = (select auth.uid())
+      and sm.space_id::text = split_part(realtime.topic(), ':', 2))
+);
