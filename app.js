@@ -58,7 +58,7 @@ function renderMoments(){
   $("momentCount").textContent = state.moments.length;
   const root = $("momentList");
   if(!state.moments.length){ root.innerHTML = '<div class="empty-state">Пока ни одного момента.<br>Самое время сохранить первый.</div>'; return; }
-  root.innerHTML = state.moments.map(item => '<article class="moment-card"><h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
+  root.innerHTML = state.moments.map(item => '<article class="moment-card">'+(item.photoUrl?'<img class="moment-photo" loading="lazy" src="'+escapeHTML(item.photoUrl)+'" alt="'+escapeHTML(item.photoName||item.title)+'">':"")+'<h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
 }
 function renderNames(){
   const own = state.profiles.find(profile => profile.user_id === currentUser?.id);
@@ -102,7 +102,7 @@ async function loadRemoteData(){
   if(!supabase || !currentUser || !state.spaceId) return;
   const [messagesResult, momentsResult] = await Promise.all([
     supabase.from("messages").select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size").eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300),
-    supabase.from("moments").select("id,title,note,created_at").eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100)
+    supabase.from("moments").select("id,title,note,created_at,attachment_path,attachment_name").eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100)
   ]);
   if(messagesResult.error) throw messagesResult.error;
   if(momentsResult.error) throw momentsResult.error;
@@ -125,8 +125,10 @@ async function loadRemoteData(){
       reactions:reactions.filter(reaction=>reaction.message_id===row.id)
     };
   }));
-  state.moments = (momentsResult.data || []).map(row => ({
-    id:row.id,title:row.title,note:row.note || "",date:new Date(row.created_at).toLocaleDateString("ru-RU")
+  state.moments = await Promise.all((momentsResult.data || []).map(async row => {
+    let photoUrl="";
+    if(row.attachment_path){const {data,error}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);if(!error)photoUrl=data.signedUrl;}
+    return {id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU"),photoUrl,photoName:row.attachment_name||""};
   }));
   persist(); renderMessages(); renderMoments();
 }
@@ -140,7 +142,8 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"moments",filter:"space_id=eq."+state.spaceId},payload=>{
       const row=payload.new;
       if(!state.moments.some(item=>item.id===row.id)){
-        state.moments.unshift({id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU")});
+        let photoUrl="";if(row.attachment_path){const {data}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);photoUrl=data?.signedUrl||"";}
+        state.moments.unshift({id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU"),photoUrl,photoName:row.attachment_name||""});
         persist();renderMoments();
       }
     })
@@ -309,19 +312,36 @@ $("messageForm").addEventListener("submit",async event=>{
   selectedAttachment=null;
   $("attachmentPreview").hidden=true;
 });
+let selectedMomentPhoto=null;
+$("momentPhotoInput").addEventListener("change",()=>{
+  const file=$("momentPhotoInput").files?.[0]||null;
+  if(!file){selectedMomentPhoto=null;$("momentPhotoPreview").hidden=true;return;}
+  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){setStatus("Выбери изображение JPG, PNG, WEBP или GIF.");$("momentPhotoInput").value="";return;}
+  if(file.size>50*1024*1024){setStatus("Фото слишком большое. Максимум 50 МБ.");$("momentPhotoInput").value="";return;}
+  selectedMomentPhoto=file;$("momentPhotoPreview").hidden=false;$("momentPhotoPreview").textContent="Прикреплено: "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+});
 $("momentForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const title=$("momentTitle").value.trim(),note=$("momentNote").value.trim();
-  if(!title&&!note)return;
-  if(supabase && currentUser && state.spaceId){
-    const {error}=await supabase.from("moments").insert({space_id:state.spaceId,user_id:currentUser.id,title:title||"Без названия",note});
-    if(error){setStatus("Момент не сохранён: "+error.message);return;}
+  if(!title&&!note&&!selectedMomentPhoto)return;
+  if(selectedMomentPhoto&&(!supabase||!currentUser||!state.spaceId)){setStatus("Чтобы прикрепить фото к моменту, войди в общее пространство.");return;}
+  if(supabase&&currentUser&&state.spaceId){
+    let attachment_path=null;
+    if(selectedMomentPhoto){
+      const file=selectedMomentPhoto;
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";
+      attachment_path=state.spaceId+"/"+currentUser.id+"/moments/"+crypto.randomUUID()+"."+ext;
+      const {error:uploadError}=await supabase.storage.from("only-us-media").upload(attachment_path,file,{contentType:file.type,upsert:false});
+      if(uploadError){setStatus("Не удалось загрузить фото: "+uploadError.message);return;}
+    }
+    const {error}=await supabase.from("moments").insert({space_id:state.spaceId,user_id:currentUser.id,title:title||"Без названия",note,attachment_path,attachment_name:selectedMomentPhoto?.name||null});
+    if(error){if(attachment_path)await supabase.storage.from("only-us-media").remove([attachment_path]);setStatus("Момент не сохранён: "+error.message);return;}
     await loadRemoteData();
-  } else {
+  }else{
     state.moments.unshift({title:title||"Без названия",note,date:new Date().toLocaleDateString("ru-RU")});
     persist();renderMoments();
   }
-  $("momentTitle").value="";$("momentNote").value="";
+  $("momentTitle").value="";$("momentNote").value="";$("momentPhotoInput").value="";selectedMomentPhoto=null;$("momentPhotoPreview").hidden=true;
 });
 $("saveProfiles").addEventListener("click",async()=>{
   const display_name=$("nameOne").value.trim()||"Я";
