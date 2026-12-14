@@ -7,7 +7,7 @@
   <meta name="description" content="ONLY US — приватное пространство для двоих">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=29">
+  <link rel="stylesheet" href="./style.css?v=30">
   <title>ONLY US</title>
 </head>
 <body>
@@ -19,7 +19,7 @@
       <p class="auth-gate-copy">Сначала войди в свой аккаунт.</p>
       <p id="connectionStatus" class="auth-gate-status" role="status" aria-live="polite">Проверяем подключение…</p>
       <form id="authForm" class="auth-form">
-        <input id="authEmail" type="email" autocomplete="username" placeholder="Электронная почта" aria-label="Электронная почта" required>
+        <input id="authEmail" type="email" maxlength="254" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Электронная почта" aria-label="Электронная почта" required>
         <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль" aria-label="Пароль" required>
         <div class="auth-actions">
           <button class="outline-button" type="submit">Войти</button>
@@ -31,7 +31,7 @@
         <p class="eyebrow">ВОССТАНОВЛЕНИЕ ДОСТУПА</p>
         <h2>Вернём тебя обратно.</h2>
         <form class="auth-form" id="recoveryRequestForm">
-          <input id="recoveryEmail" type="email" autocomplete="email" placeholder="Твоя электронная почта" aria-label="Электронная почта для восстановления" required>
+          <input id="recoveryEmail" type="email" maxlength="254" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" placeholder="Твоя электронная почта" aria-label="Электронная почта для восстановления" required>
           <button class="outline-button" type="submit">Отправить ссылку</button>
         </form>
         <form class="auth-form" id="recoveryUpdateForm" hidden>
