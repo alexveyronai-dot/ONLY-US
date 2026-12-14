@@ -94,6 +94,11 @@ test("recording flow keeps an explicit preview, send, retake and remove step", a
   expect(source).toContain('send.textContent="Отправить"');
   expect(source).toContain('retake.textContent="Перезаписать"');
   expect(source).toContain('cancel.textContent=recorded?"Удалить запись":"Убрать файл"');
+  expect(source).toContain('recorder.onerror=event=>');
+  expect(source).toContain('function stopRecordingStream()');
+  expect(source).toContain('const mode=recordingMode;');
+  expect(source).toContain('if(recordingStarting||activeRecorder?.state==="recording"||selectedAttachment)return;');
+  expect(source).toContain('resetRecordingControls();');
   expect(source).not.toContain('· отправляю…');
   expect(source).not.toContain('$("messageForm").requestSubmit();\n      $("recordButton").textContent="Записать";');
 });

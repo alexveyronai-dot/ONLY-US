@@ -202,3 +202,13 @@ Keep the existing three technical Playwright smoke tests unchanged for now. Keep
 - Not yet verified: rendered appearance in a real browser/device, actual microphone/camera capture and playback, end-to-end messaging/media, and WebRTC across two devices/networks.
 - PWA shell cache bumped to `only-us-shell-v21`.
 - Commits: HTML `cceb54027dac9e01c20b2c21ca30dc00b833bd12`; CSS `ca44128b862ca453d323983dc1391a5a71e83f24`; JS `33833e96cecbebfa5517acfdbfb0ed89fd2add49`; service worker `1a328cdf4ae98bba538e17c5f1986aea8a3f77ea`.
+
+
+### Recording lifecycle hardening — 2026-12-14
+- Captures the selected recording mode before requesting permissions so switching modes during a pending permission prompt cannot mismatch the stream and file type.
+- Locks both recording controls while microphone/camera permission is pending; prevents duplicate permission requests and mode changes during initialization.
+- Adds explicit MediaRecorder error handling, stops active tracks on both success and failure, clears the duration timer, and restores control state after startup/recording errors.
+- Uses the specific recorder instance in callbacks, preventing a stale callback from reading a later recorder's state.
+- Empty recordings now produce a clear status instead of silently leaving the UI in an ambiguous state.
+- Added source-contract regression assertions for the error handler, track cleanup, stable mode capture and startup lock.
+- Still not device-verified: browser permission UX, actual microphone/camera capture, iOS Safari MediaRecorder MIME compatibility, background interruption and upload against the live Storage bucket.
