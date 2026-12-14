@@ -155,10 +155,30 @@ async function loadRemoteData(){
   }));
   persist(); renderMessages(); renderMoments();
 }
+async function refreshSpaceMemberState(){
+  if(!supabase || !state.spaceId) return;
+  const {count,error}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
+  if(error){setStatus("Не удалось проверить участников пространства: "+error.message);return;}
+  const members=count||0;
+  const waiting=members<2;
+  $("appShell").classList.toggle("space-waiting",waiting);
+  $("chatPartnerStatus").textContent=waiting?"Ты пока одна здесь · ждём второго участника":"Приватный диалог · 2 участника";
+  $("spaceHomeEyebrow").textContent=waiting?"ONLY US · ОЖИДАНИЕ":"ONLY US · ВАШЕ ПРОСТРАНСТВО";
+  $("spaceHomeTitle").textContent=waiting?"Пространство создано. Осталось дождаться её.":"Вы теперь вместе.";
+  $("spaceHomeDetail").textContent=waiting
+    ?"Отправь ей код приглашения: "+($("spaceInviteCodeValue").textContent||"загружается…")
+    :"Ваше общее пространство готово. Теперь здесь начинается ваша история.";
+  $("chatNotice").textContent=waiting
+    ?"Пространство пока только твоё. Когда второй участник присоединится, откроются чат и остальные разделы."
+    :"Вы оба подключены. Сообщения и моменты синхронизируются между вами.";
+}
 function subscribeRealtime(){
   if(!supabase || !state.spaceId) return;
   if(realtimeChannel) supabase.removeChannel(realtimeChannel);
   realtimeChannel = supabase.channel("only-us-"+state.spaceId)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"space_members",filter:"space_id=eq."+state.spaceId},async()=>{
+      await refreshSpaceMemberState();
+    })
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"space_id=eq."+state.spaceId},async()=>{
       try { await loadRemoteData(); } catch(error) { setStatus("Не удалось обновить чат: "+error.message); }
     })
@@ -368,14 +388,19 @@ async function refreshAccount(){
   if(state.spaceId){
     const {count:memberCount,error:memberCountError}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
     const members=memberCountError?1:(memberCount||1);
-    $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
+    $("appShell").classList.toggle("space-waiting",members<2);
+    $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока одна здесь · ждём второго участника";
     const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
     if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
     else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
-    $("spaceHomeEyebrow").textContent = "ONLY US · ПОДКЛЮЧЕНО";
-    $("spaceHomeTitle").textContent = "Ты уже в нашем пространстве";
-    $("spaceHomeDetail").textContent = "Код приглашения для второго участника: "+($("spaceInviteCodeValue").textContent||"загружается…");
-    $("chatNotice").textContent = "Общее пространство подключено. Новые сообщения синхронизируются между участниками.";
+    $("spaceHomeEyebrow").textContent = members<2?"ONLY US · ОЖИДАНИЕ":"ONLY US · ВАШЕ ПРОСТРАНСТВО";
+    $("spaceHomeTitle").textContent = members<2?"Пространство создано. Осталось дождаться её.":"Вы теперь вместе.";
+    $("spaceHomeDetail").textContent = members<2
+      ?"Отправь ей код приглашения: "+($("spaceInviteCodeValue").textContent||"загружается…")
+      :"Ваше общее пространство готово. Теперь здесь начинается ваша история.";
+    $("chatNotice").textContent = members<2
+      ?"Пространство пока только твоё. Когда второй участник присоединится, откроются чат и остальные разделы."
+      :"Вы оба подключены. Сообщения и моменты синхронизируются между участниками.";
     setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
