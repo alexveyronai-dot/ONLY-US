@@ -733,3 +733,28 @@ $("resetCustomization").addEventListener("click",()=>{
   saveCustomization();
 });
 applyCustomization();
+
+
+// Central settings navigation. The cat logo opens the hub from every main screen.
+let previousMainView="chat";
+$("settingsShortcut").addEventListener("click",()=>{
+  const active=document.querySelector(".view.active");
+  if(active&&active.id!=="view-settings")previousMainView=active.id.replace("view-","");
+  showView("settings");
+  $("settingsTitle").textContent="Настройки.";
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+$("settingsBack").addEventListener("click",()=>{
+  showView(previousMainView||"chat");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+document.querySelectorAll(".settings-category").forEach(button=>button.addEventListener("click",()=>{
+  const target=button.dataset.settingsCategory;
+  document.querySelectorAll(".settings-category").forEach(item=>item.classList.toggle("active",item===button));
+  document.querySelectorAll(".settings-category-panel").forEach(panel=>{
+    const active=panel.dataset.settingsPanel===target;
+    panel.hidden=!active;
+    panel.classList.toggle("active",active);
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}));
