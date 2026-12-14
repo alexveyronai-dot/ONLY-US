@@ -667,3 +667,134 @@ html,body{
   #view-chat .conversation-actions .call-button{width:34px;height:34px;min-width:34px}
   #view-chat .message{max-width:88%}
 }
+
+
+/* ONLY-US / Moments: memory cards and creation surface */
+#view-moments{
+  padding-top:20px;
+}
+#view-moments .section-heading{
+  align-items:center;
+  margin-bottom:20px;
+  padding:0 2px 16px;
+  border-bottom:1px solid rgba(205,190,235,.12);
+}
+#view-moments .section-heading .eyebrow{
+  color:#BBA9DA;
+  letter-spacing:.17em;
+}
+#view-moments .section-heading h1{
+  font-size:clamp(38px,10vw,52px);
+  letter-spacing:-.065em;
+}
+#view-moments .counter{
+  border:1px solid rgba(205,190,235,.18);
+  border-radius:14px;
+  padding:9px 12px;
+  color:#E6DDF5;
+  background:linear-gradient(145deg,rgba(147,119,191,.16),rgba(255,255,255,.025));
+  font-variant-numeric:tabular-nums;
+}
+#view-moments .moment-form{
+  position:relative;
+  gap:11px;
+  padding:16px;
+  margin:0 0 20px;
+  border:1px solid rgba(205,190,235,.16);
+  border-radius:23px;
+  background:linear-gradient(145deg,rgba(42,36,57,.86),rgba(24,22,33,.88));
+  box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.055);
+}
+#view-moments .moment-form::before{
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  width:150px;height:110px;
+  right:0;top:0;
+  border-radius:0 22px 0 100%;
+  background:radial-gradient(circle at top right,rgba(160,129,211,.16),transparent 72%);
+}
+#view-moments .moment-form input,
+#view-moments .moment-form textarea{
+  position:relative;
+  border:1px solid rgba(205,190,235,.13);
+  border-radius:15px;
+  padding:13px 14px;
+  background:rgba(10,9,15,.28);
+  color:#F4F0FF;
+}
+#view-moments .moment-form input{font-weight:650}
+#view-moments .moment-form textarea{min-height:94px;resize:vertical}
+#view-moments .moment-form :is(input,textarea):focus{
+  border-color:rgba(183,157,235,.65);
+  box-shadow:0 0 0 3px rgba(145,112,196,.10);
+}
+#view-moments .moment-photo-button{
+  position:relative;
+  min-height:48px;
+  border:1px dashed rgba(190,169,225,.36);
+  border-radius:15px;
+  background:rgba(255,255,255,.025);
+  color:#D8C9F0;
+  font-weight:650;
+  transition:background .2s,border-color .2s;
+}
+#view-moments .moment-photo-button:active{
+  background:rgba(145,112,196,.12);
+  border-color:rgba(190,169,225,.62);
+}
+#view-moments .moment-photo-preview{
+  border-radius:13px;
+  padding:10px 12px;
+  background:rgba(255,255,255,.04);
+}
+#view-moments .moment-form .outline-button{
+  border:0;
+  border-radius:15px;
+  min-height:48px;
+  background:linear-gradient(135deg,#BCA8E8,#8E75C1);
+  color:#17121F;
+  box-shadow:0 7px 18px rgba(148,117,203,.18);
+}
+#view-moments .moment-list{
+  gap:13px;
+}
+#view-moments .moment-card{
+  overflow:hidden;
+  padding:0;
+  border:1px solid rgba(205,190,235,.14);
+  border-radius:21px;
+  background:linear-gradient(145deg,rgba(43,38,57,.88),rgba(25,23,34,.94));
+  box-shadow:0 9px 26px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.04);
+}
+#view-moments .moment-card .moment-photo{
+  width:100%;
+  max-height:390px;
+  margin:0;
+  border-radius:0;
+  object-fit:cover;
+}
+#view-moments .moment-card h2{
+  padding:16px 16px 0;
+  margin:0 0 7px;
+  font-size:19px;
+  letter-spacing:-.035em;
+}
+#view-moments .moment-card p{
+  padding:0 16px;
+  margin:0 0 13px;
+  color:rgba(226,216,245,.76);
+  font-size:13px;
+  line-height:1.6;
+}
+#view-moments .moment-card time{
+  display:block;
+  padding:0 16px 15px;
+  color:#B9A9D2;
+  font-size:10px;
+  letter-spacing:.035em;
+}
+@media(max-width:420px){
+  #view-moments .moment-form{padding:13px;border-radius:20px}
+  #view-moments .moment-card{border-radius:18px}
+}
