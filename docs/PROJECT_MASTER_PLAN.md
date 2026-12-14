@@ -115,7 +115,7 @@ The current GitHub Actions deployment success does not prove JavaScript syntax o
 - [ ] Reconcile stale README and setup instructions after backend verification.
 
 ### Phase 1 — Stabilize foundation
-- [ ] Fix and test the service-worker syntax error.
+- [x] Fix the service-worker syntax error on `project-control`; `node --check` passed and asset-path matching was verified for the GitHub Pages `/ONLY-US/` subpath. Browser registration, cache lifecycle and offline behavior still require live testing.
 - [ ] Add automated JavaScript syntax validation to CI.
 - [ ] Inspect live RPC function definitions, grants and ownership.
 - [ ] Reconcile `supabase_schema.sql` with the live database without destructive changes.
@@ -167,4 +167,4 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-Work only on Phase 1, task 1: reproduce and correct the service-worker syntax error on a dedicated branch. Do not combine it with redesign, schema changes, or new features.
+The service-worker syntax error has been corrected on `project-control` and passed a local Node syntax check plus path-matching checks. It has not been merged to `main` or deployed. Next: verify live browser registration, install/activate, cache refresh and offline fallback on Android/iPhone. Do not combine this with redesign, schema changes, or new features.
