@@ -348,3 +348,10 @@ html,body{background:var(--app-bg);color:var(--app-fg);font-size:calc(16px * var
 .app-shell [data-custom-target]{transition:opacity .2s,border-radius .2s,padding .2s}
 .app-shell .settings-category.active{background:rgba(255,255,255,.055);color:var(--app-fg,var(--white));border-color:rgba(255,255,255,.35)}
 @media(max-width:420px){.call-button{min-width:58px;height:45px;padding:4px 7px}}
+
+
+/* Waiting room: keep the private space calm until both people have joined. */
+.app-shell.space-waiting #mainContent,.app-shell.space-waiting>.bottom-nav{display:none!important}
+.app-shell.space-waiting .space-home-status{display:block!important;min-height:58vh;max-width:620px;margin:0 auto;padding:clamp(70px,16vh,150px) 8px 40px;display:flex;flex-direction:column;justify-content:center}
+.app-shell.space-waiting .space-home-title{font-size:clamp(34px,9vw,54px);line-height:1.06;letter-spacing:-.06em;max-width:540px}
+.app-shell.space-waiting .space-home-detail{max-width:440px;margin-top:18px;line-height:1.7;font-size:13px;overflow-wrap:anywhere}
