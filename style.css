@@ -830,3 +830,6 @@ html,body{
   #view-gallery .gallery-grid{gap:8px}
   #view-gallery .gallery-item{border-radius:15px}
 }
+
+/* Make account switching discoverable on the waiting screen. */
+.waiting-switch-account{display:inline-flex;align-self:flex-start;margin-top:30px;padding:10px 0;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
