@@ -51,41 +51,24 @@
 
     <main id="mainContent">
       <section class="view active" id="view-chat" aria-labelledby="chatTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">НАШЕ ПРОСТРАНСТВО</p>
-            <h1 id="chatTitle">Только мы.</h1>
-          </div>
-          <span class="online-mark" title="Локальный режим"></span>
-        </div>
-        <section class="account-panel" id="accountPanel">
-          <p class="eyebrow">АККАУНТ</p>
-          <p id="appConnectionStatus">Аккаунт подключён.</p>
-          <div id="spacePanel" hidden>
-            <p id="signedInAs"></p>
-            <form id="createSpaceForm" class="auth-form">
-              <button class="outline-button" type="submit">Создать наше пространство</button>
-            </form>
-            <form id="joinSpaceForm" class="auth-form">
-              <input id="inviteCode" maxlength="12" autocomplete="off" placeholder="Код приглашения" aria-label="Код приглашения">
-              <button class="outline-button" type="submit">Присоединиться</button>
-            </form>
-            <div id="spaceInviteCodePanel" class="settings-note" hidden>
-              <p class="eyebrow">КОД ПРИГЛАШЕНИЯ</p>
-              <p id="spaceInviteCodeValue" aria-live="polite"></p>
-              <p>Отправь этот код второму участнику, чтобы он присоединился к вашему пространству.</p>
+        <header class="conversation-header">
+          <div class="conversation-person">
+            <div class="conversation-avatar" id="chatPartnerAvatar">♡</div>
+            <div class="conversation-identity">
+              <p class="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p>
+              <h1 id="chatTitle">Наш диалог</h1>
+              <p class="conversation-status" id="chatPartnerStatus">Проверяем участников…</p>
             </div>
-            <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
           </div>
-        </section>
+          <div class="conversation-actions">
+            <button class="call-button" id="audioCallButton" type="button" aria-label="Начать аудиозвонок">☎</button>
+            <button class="call-button" id="videoCallButton" type="button" aria-label="Начать видеозвонок">▣</button>
+          </div>
+        </header>
+
         <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
-        <div class="call-tools">
-          <span>Звонок</span>
-          <button class="call-button" id="audioCallButton" type="button" aria-label="Начать аудиозвонок">☎</button>
-          <button class="call-button" id="videoCallButton" type="button" aria-label="Начать видеозвонок">▣</button>
-        </div>
         <div class="record-tools">
           <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить голосовое или видеокружок">🎙 Голосовое</button>
           <button class="record-button" id="recordButton" type="button">Записать</button>
@@ -136,6 +119,26 @@
             <h1 id="usTitle">Мы.</h1>
           </div>
         </div>
+        <section class="account-panel" id="accountPanel">
+          <p class="eyebrow">АККАУНТ</p>
+          <p id="appConnectionStatus">Аккаунт подключён.</p>
+          <div id="spacePanel" hidden>
+            <p id="signedInAs"></p>
+            <form id="createSpaceForm" class="auth-form">
+              <button class="outline-button" type="submit">Создать наше пространство</button>
+            </form>
+            <form id="joinSpaceForm" class="auth-form">
+              <input id="inviteCode" maxlength="12" autocomplete="off" placeholder="Код приглашения" aria-label="Код приглашения">
+              <button class="outline-button" type="submit">Присоединиться</button>
+            </form>
+            <div id="spaceInviteCodePanel" class="settings-note" hidden>
+              <p class="eyebrow">КОД ПРИГЛАШЕНИЯ</p>
+              <p id="spaceInviteCodeValue" aria-live="polite"></p>
+              <p>Отправь этот код второму участнику, чтобы он присоединился к вашему пространству.</p>
+            </div>
+            <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
+          </div>
+        </section>
         <div class="profile-card">
           <div class="avatar" id="avatarOne">Я</div>
           <div class="profile-fields">
