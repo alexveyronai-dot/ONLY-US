@@ -40,7 +40,7 @@ Known application files:
 - `manifest.webmanifest`, `sw.js` — PWA metadata and service worker.
 - `cat.svg` — ONLY US cat mark.
 - `supabase_schema.sql` — intended database schema and policies.
-- `README.md` — currently stale and must be reconciled with the actual implementation.
+- `README.md` — project overview, verified implementation status, backend and development/safety guidance.
 
 The main JavaScript is currently concentrated in one large `app.js`; modularization is a future engineering task, not part of the immediate stabilization fix.
 
@@ -66,7 +66,7 @@ Status reflects the code/database audit on 2026-12-14. “Implemented” means c
 | Games/quizzes | Not implemented | Future phase. |
 | Customization | First version implemented | Local customization exists; full visual editor and shared/personal settings separation remain incomplete. |
 | Privacy/notifications/security settings | Informational placeholders | Must not be represented as functional settings yet. |
-| PWA/offline shell | Broken by service-worker syntax error | Fix and verify registration/cache lifecycle. |
+| PWA/offline shell | Service-worker syntax fixed on `project-control`; not yet in production | Parser and GitHub Pages subpath matching passed. Browser registration, cache lifecycle and offline behavior still need device testing. |
 
 ## 5. Backend snapshot from audit
 
@@ -82,32 +82,25 @@ Observed on 2026-12-14:
 - Private Storage bucket: `only-us-media`, 50 MB limit, MIME restrictions configured.
 - RLS enabled on all public tables checked during audit.
 - Public RPC execute permissions: authenticated allowed; anon denied.
-- Current space ID: `43f04c5e-532e-424e-9ab6-913d5b85dacc`.
 - Invite code exists, but do not place invite codes or personal identifiers in public documentation.
 - Only one member is currently in the space. Two auth accounts do not mean two joined members.
 
-Schema drift requiring investigation:
-- The repository SQL defines public RPC wrappers as `SECURITY INVOKER`.
-- The live database audit observed the public functions as `SECURITY DEFINER`.
-- Do not change either side until the live definitions, ownership, grants, and execution behavior have been inspected and reconciled.
+RPC security reconciliation completed on 2026-12-14:
+- Live public wrappers `public.create_our_space()` and `public.join_our_space(text)` now use `SECURITY INVOKER`.
+- Restricted implementation functions remain `SECURITY DEFINER` in the non-public `private` schema, with explicit authentication checks.
+- `anon` cannot execute the public wrappers; `authenticated` can.
+- Supabase Advisor no longer reports these wrappers. The separate leaked-password-protection warning remains.
 
 ## 6. Known defects and documentation drift
 
-### P0 — Service worker syntax error
-The current `sw.js` shell-path regular expression contains doubled escaping:
-```js
-/\\\\/(index\\\\.html|style\\\\.css|app\\\\.js|config\\\\.js|manifest\\\\.webmanifest|cat\\\\.svg|sw\\\\.js)$/
-```
-This is not the intended regular expression and was found to fail JavaScript parsing in the prior audit. The registration code currently suppresses the error, hiding the failure. Fix only after reproducing the parse error, then test registration, install, activate, cache refresh, offline fallback, and cache version bump.
-
-### P1 — README is stale
-The current README claims GitHub Pages is not enabled and describes only an early subset of the app. It also describes RPC wrappers as SECURITY INVOKER, which conflicts with the live database audit. Rewrite it only after implementation facts and database definitions are reconciled.
+### P0 — Service worker browser verification
+The malformed shell-path regular expression was corrected on `project-control` and the cache version was advanced to v19. `node --check sw.js` passes, and the asset matcher was checked against the GitHub Pages `/ONLY-US/` subpath. These changes are not merged to `main` or deployed. Browser registration, install/activate lifecycle, cache refresh and offline fallback still require testing on Android and iPhone.
 
 ### P1 — Auth password protection
-Supabase Advisor currently reports leaked-password protection as disabled. This is the remaining security warning from the current Advisor check. Review Auth settings and enable it after considering the effect on password creation/reset.
+Supabase Advisor reports leaked-password protection as disabled. This remains a separate Auth configuration warning. Review and enable it in a controlled step, considering the effect on password creation and reset.
 
-### P1 — No automated quality gate
-The current GitHub Actions deployment success does not prove JavaScript syntax or application behavior. Add syntax checks and browser tests in a later stabilization task.
+### P1 — Functional and browser test coverage
+The first PR validation run passed all three JavaScript syntax checks. This is a quality gate, not proof of application behavior. Browser-level and cross-device tests are still required for auth, space onboarding, messaging, media, calls and offline behavior.
 
 ## 7. Roadmap and task statuses
 
@@ -115,11 +108,11 @@ The current GitHub Actions deployment success does not prove JavaScript syntax o
 - [x] Complete read-only baseline audit.
 - [x] Record master plan and current status.
 - [ ] Maintain a task log and decision log as work proceeds.
-- [ ] Reconcile stale README and setup instructions after backend verification.
+- [x] Reconcile the README with the audited implementation and backend state on `project-control`; merge remains pending PR review.
 
 ### Phase 1 — Stabilize foundation
 - [x] Fix the service-worker syntax error on `project-control`; `node --check` passed and asset-path matching was verified for the GitHub Pages `/ONLY-US/` subpath. Browser registration, cache lifecycle and offline behavior still require live testing.
-- [x] Add automated JavaScript syntax validation to CI for `config.js`, the `app.js` ES module, and `sw.js`; validation runs on pull requests and gates production deployment. The three current files also passed a direct JavaScript parser check. The workflow itself still needs its first CI run.
+- [x] Add automated JavaScript syntax validation to CI for `config.js`, the `app.js` ES module, and `sw.js`; validation runs on pull requests and gates production deployment. The first PR workflow run completed successfully: all three checks passed, and deployment was correctly skipped.
 - [x] Inspect live RPC function definitions, grants and ownership.
 - [x] Reconcile the public RPC wrapper security mode: production public wrappers now use `SECURITY INVOKER`, while the restricted implementations remain `SECURITY DEFINER` in `private`.
 - [x] Confirmed `anon` cannot execute either public RPC; `authenticated` can. Confirmed the Supabase security advisor no longer reports these two wrappers.
@@ -173,4 +166,4 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The service-worker syntax error has been corrected on `project-control` and passed a JavaScript parse check plus path-matching checks. It has not been merged to `main` or deployed. Public RPC wrappers have been corrected in the live Supabase database and verified as SECURITY INVOKER with anon denied and authenticated allowed. The read-only comparison also confirmed all seven public tables have RLS enabled, the expected policies are present, and the media bucket remains private with its 50 MB limit. Remaining: verify browser registration/cache/offline behavior on Android/iPhone and run an authenticated RPC check from the app. Do not combine this with redesign or new features.
+The PR validation workflow has passed on `project-control`. Before merging, finish the PR review and apply the workflow hardening recorded in this change. Then perform a controlled browser test of the service worker on the published app when the corrected branch is ready for release. The remaining foundation checks are authenticated create/join RPC behavior from the app, session restore, and second-member onboarding on a separate account/device. Do not combine these checks with redesign or new feature work.
