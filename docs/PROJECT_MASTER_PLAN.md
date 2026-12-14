@@ -100,7 +100,7 @@ The malformed shell-path regular expression was corrected on `project-control` a
 Supabase Advisor reports leaked-password protection as disabled. This remains a separate Auth configuration warning. Review and enable it in a controlled step, considering the effect on password creation and reset.
 
 ### P1 — Functional and browser test coverage
-The JavaScript syntax checks are in place. An initial Playwright smoke-test layer has now been added on `project-control`: it serves the app under the GitHub Pages `/ONLY-US/` path, mocks the Supabase client to avoid real accounts/network state, checks the signed-out gate and core asset references, and verifies service-worker registration/scope. The first GitHub Actions execution is pending. These tests do not prove authentication, membership, messaging, media, calls, offline fallback or cross-device behavior.
+The JavaScript syntax checks are in place. An initial Playwright smoke-test layer has now been added on `project-control`: it serves the app under the GitHub Pages `/ONLY-US/` path, mocks the Supabase client to avoid real accounts/network state, checks the signed-out gate and core asset references, and verifies service-worker registration/scope. The first GitHub Actions execution exposed that `ubuntu-latest` had moved to Ubuntu 26.04, which Playwright 1.56.1 does not yet support. The browser-test job is now pinned to `ubuntu-24.04`; a fresh run is required. These tests do not prove authentication, membership, messaging, media, calls, offline fallback or cross-device behavior.
 
 ## 7. Roadmap and task statuses
 
