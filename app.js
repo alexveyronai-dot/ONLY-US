@@ -551,9 +551,7 @@ $("recordButton").addEventListener("click",async()=>{
       activeRecorder=null;
       if(!blob.size){setStatus("Запись пустая. Попробуй ещё раз.");$("recordButton").textContent="Записать";return;}
       selectedAttachment=new File([blob],(recordingMode==="video"?"videocircle-":"voice-")+Date.now()+"."+ext,{type,lastModified:Date.now()});
-      $("attachmentPreview").hidden=false;
-      $("attachmentPreview").textContent=(recordingMode==="video"?"Видеокружок":"Голосовое")+" готово · "+(blob.size/1024/1024).toFixed(1)+" МБ · отправляю…";
-      $("messageForm").requestSubmit();
+      renderAttachmentPreview(selectedAttachment,{recorded:true});
       $("recordButton").textContent="Записать";
     };
     activeRecorder.start(250);
@@ -566,13 +564,60 @@ $("recordButton").addEventListener("click",async()=>{
     setStatus("Не удалось включить камеру или микрофон: "+error.message);
   }
 });
-let selectedAttachment=null;
+let selectedAttachment=null,attachmentPreviewUrl=null;
+function clearAttachmentSelection(){
+  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
+  selectedAttachment=null;
+  $("attachmentInput").value="";
+  $("attachmentPreview").replaceChildren();
+  $("attachmentPreview").hidden=true;
+}
+function renderAttachmentPreview(file,{recorded=false}={}){
+  const panel=$("attachmentPreview");
+  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
+  panel.replaceChildren();
+  panel.hidden=false;
+  const title=document.createElement("p");
+  title.className="attachment-preview-title";
+  title.textContent=(recorded?(recordingMode==="video"?"Видеокружок готов":"Голосовое готово"):"Прикреплён файл")+" · "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+  panel.append(title);
+  if(file.type.startsWith("audio/")||file.type.startsWith("video/")||file.type.startsWith("image/")){
+    attachmentPreviewUrl=URL.createObjectURL(file);
+    const media=document.createElement(file.type.startsWith("video/")?"video":file.type.startsWith("audio/")?"audio":"img");
+    media.className="attachment-preview-media";
+    media.src=attachmentPreviewUrl;
+    if(media instanceof HTMLMediaElement){media.controls=true;media.playsInline=true;}
+    if(media.tagName==="IMG")media.alt="Предпросмотр вложения";
+    panel.append(media);
+  }
+  const actions=document.createElement("div");
+  actions.className="attachment-preview-actions";
+  if(recorded){
+    const send=document.createElement("button");
+    send.type="button";send.className="attachment-preview-send";send.textContent="Отправить";
+    send.addEventListener("click",()=> $("messageForm").requestSubmit());
+    actions.append(send);
+    const retake=document.createElement("button");
+    retake.type="button";retake.textContent="Перезаписать";
+    retake.addEventListener("click",()=>{
+      clearAttachmentSelection();
+      $("recordPreview").hidden=true;
+      $("recordButton").click();
+    });
+    actions.append(retake);
+  }
+  const cancel=document.createElement("button");
+  cancel.type="button";cancel.textContent=recorded?"Удалить запись":"Убрать файл";
+  cancel.addEventListener("click",clearAttachmentSelection);
+  actions.append(cancel);
+  panel.append(actions);
+}
 $("attachmentInput").addEventListener("change",()=>{
   const file=$("attachmentInput").files?.[0]||null;
-  if(!file){selectedAttachment=null;$("attachmentPreview").hidden=true;return;}
+  if(!file){clearAttachmentSelection();return;}
   if(file.size>50*1024*1024){
     setStatus("Файл слишком большой. Максимум 50 МБ.");
-    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+    clearAttachmentSelection();return;
   }
   const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/x-wav","audio/aac"];
   if(!allowed.includes(file.type)){
@@ -580,8 +625,7 @@ $("attachmentInput").addEventListener("change",()=>{
     $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
   }
   selectedAttachment=file;
-  $("attachmentPreview").hidden=false;
-  $("attachmentPreview").textContent="Прикреплено: "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+  renderAttachmentPreview(file);
 });
 $("messageForm").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -615,9 +659,7 @@ $("messageForm").addEventListener("submit",async event=>{
     persist();renderMessages();
   }
   $("messageInput").value="";
-  $("attachmentInput").value="";
-  selectedAttachment=null;
-  $("attachmentPreview").hidden=true;
+  clearAttachmentSelection();
   $("recordPreview").hidden=true;
 });
 let selectedMomentPhoto=null;
