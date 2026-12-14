@@ -706,7 +706,9 @@ function applyCustomization(){
   shell.dataset.motion=customization.motion?"on":"off";
   shell.dataset.buttonShape=customization.buttonShape;
   shell.dataset.wallpaper=customization.wallpaper;
-  shell.dataset.visualEditor=customization.visualEditor?"on":"off";\n  shell.dataset.showTopbar=customization.showTopbar?"on":"off";\n  shell.dataset.showNav=customization.showNav?"on":"off";
+  shell.dataset.visualEditor=customization.visualEditor?"on":"off";
+  shell.dataset.showTopbar=customization.showTopbar?"on":"off";
+  shell.dataset.showNav=customization.showNav?"on":"off";
   shell.style.setProperty("--app-font-scale",String(customization.fontScale/100));
   shell.style.setProperty("--app-bg",customization.bg);
   shell.style.setProperty("--app-fg",customization.fg);
@@ -732,7 +734,14 @@ function applyCustomization(){
   $("buttonShapeSetting").value=customization.buttonShape;$("wallpaperSetting").value=customization.wallpaper;
   $("showTopbarSetting").checked=Boolean(customization.showTopbar);
   $("showNavSetting").checked=Boolean(customization.showNav);
-  $("visualEditorSetting").checked=Boolean(customization.visualEditor);\n  $("visualEditorPanel").hidden=!customization.visualEditor;\n  const target=$("visualTarget").value;\n  const saved=customization.elementStyles?.[target]||{padding:12,radius:12,opacity:100};\n  $("editorPadding").value=String(saved.padding);$("editorPaddingValue").textContent=saved.padding+" px";\n  $("editorRadius").value=String(saved.radius);$("editorRadiusValue").textContent=saved.radius+" px";\n  $("editorOpacity").value=String(saved.opacity);$("editorOpacityValue").textContent=saved.opacity+"%";\n  document.querySelectorAll("[data-custom-target]").forEach(element=>{const style=customization.elementStyles?.[element.dataset.customTarget];if(style){element.style.padding=style.padding+"px";element.style.borderRadius=style.radius+"px";element.style.opacity=String(style.opacity/100);}else{element.style.removeProperty("padding");element.style.removeProperty("border-radius");element.style.removeProperty("opacity");}});
+  $("visualEditorSetting").checked=Boolean(customization.visualEditor);
+  $("visualEditorPanel").hidden=!customization.visualEditor;
+  const target=$("visualTarget").value;
+  const saved=customization.elementStyles?.[target]||{padding:12,radius:12,opacity:100};
+  $("editorPadding").value=String(saved.padding);$("editorPaddingValue").textContent=saved.padding+" px";
+  $("editorRadius").value=String(saved.radius);$("editorRadiusValue").textContent=saved.radius+" px";
+  $("editorOpacity").value=String(saved.opacity);$("editorOpacityValue").textContent=saved.opacity+"%";
+  document.querySelectorAll("[data-custom-target]").forEach(element=>{const style=customization.elementStyles?.[element.dataset.customTarget];if(style){element.style.padding=style.padding+"px";element.style.borderRadius=style.radius+"px";element.style.opacity=String(style.opacity/100);}else{element.style.removeProperty("padding");element.style.removeProperty("border-radius");element.style.removeProperty("opacity");}});
   document.querySelectorAll(".theme-preset").forEach(button=>button.classList.toggle("active",button.dataset.theme===customization.theme));
 }
 function hexToRgba(hex,alpha){
@@ -764,7 +773,14 @@ bindCustom("radiusSetting","radius",Number,"input");
 bindCustom("buttonShapeSetting","buttonShape");bindCustom("wallpaperSetting","wallpaper");
 bindCustom("showTopbarSetting","showTopbar",Boolean);
 bindCustom("showNavSetting","showNav",Boolean);
-bindCustom("visualEditorSetting","visualEditor",Boolean);\n$("visualEditorSetting").addEventListener("change",()=>{ $("visualEditorPanel").hidden=!$("visualEditorSetting").checked; });\n$("visualTarget").addEventListener("change",()=>applyCustomization());\n$("editorPadding").addEventListener("input",event=>$("editorPaddingValue").textContent=event.target.value+" px");\n$("editorRadius").addEventListener("input",event=>$("editorRadiusValue").textContent=event.target.value+" px");\n$("editorOpacity").addEventListener("input",event=>$("editorOpacityValue").textContent=event.target.value+"%");\n$("applyElementStyle").addEventListener("click",()=>{const target=$("visualTarget").value;customization.elementStyles||={};customization.elementStyles[target]={padding:Number($("editorPadding").value),radius:Number($("editorRadius").value),opacity:Number($("editorOpacity").value)};saveCustomization();});\n$("resetElementStyle").addEventListener("click",()=>{delete customization.elementStyles[$("visualTarget").value];saveCustomization();});
+bindCustom("visualEditorSetting","visualEditor",Boolean);
+$("visualEditorSetting").addEventListener("change",()=>{ $("visualEditorPanel").hidden=!$("visualEditorSetting").checked; });
+$("visualTarget").addEventListener("change",()=>applyCustomization());
+$("editorPadding").addEventListener("input",event=>$("editorPaddingValue").textContent=event.target.value+" px");
+$("editorRadius").addEventListener("input",event=>$("editorRadiusValue").textContent=event.target.value+" px");
+$("editorOpacity").addEventListener("input",event=>$("editorOpacityValue").textContent=event.target.value+"%");
+$("applyElementStyle").addEventListener("click",()=>{const target=$("visualTarget").value;customization.elementStyles||={};customization.elementStyles[target]={padding:Number($("editorPadding").value),radius:Number($("editorRadius").value),opacity:Number($("editorOpacity").value)};saveCustomization();});
+$("resetElementStyle").addEventListener("click",()=>{delete customization.elementStyles[$("visualTarget").value];saveCustomization();});
 $("resetCustomization").addEventListener("click",()=>{customization={...defaultCustomization};saveCustomization();});
 applyCustomization();
 
