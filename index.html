@@ -57,7 +57,7 @@
     <p class="space-gate-account" id="signedInAs"></p>
     <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
   </section>
-    <header class="topbar">
+    <header class="topbar" data-custom-target="topbar">
       <button class="brand settings-brand-button" id="settingsShortcut" type="button" aria-label="Открыть настройки ONLY US">
         <img src="./cat.svg" alt="" class="brand-cat">
         <span>ONLY US</span>
@@ -71,7 +71,7 @@
     </section>
 
     <main id="mainContent">
-      <section class="view active" id="view-chat" aria-labelledby="chatTitle">
+      <section class="view active" id="view-chat" data-custom-target="chat" aria-labelledby="chatTitle">
         <header class="conversation-header">
           <div class="conversation-person">
             <div class="conversation-avatar" id="chatPartnerAvatar">♡</div>
@@ -88,14 +88,14 @@
         </header>
 
         <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
-        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="messages" id="messages" data-custom-target="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
         <div class="record-tools">
           <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить голосовое или видеокружок">🎙 Голосовое</button>
           <button class="record-button" id="recordButton" type="button">Записать</button>
         </div>
         <div class="record-preview" id="recordPreview" hidden></div>
-        <form class="composer" id="messageForm">
+        <form class="composer" id="messageForm" data-custom-target="composer">
           <label class="attachment-button" for="attachmentInput" aria-label="Добавить фото, видео или аудио">＋</label>
           <input id="attachmentInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/wav,audio/x-wav,audio/aac" hidden>
           <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Написать нам…" aria-label="Сообщение">
@@ -130,7 +130,7 @@
           <div class="moment-photo-preview" id="momentPhotoPreview" hidden></div>
           <button class="outline-button" type="submit">Сохранить момент</button>
         </form>
-        <div class="moment-list" id="momentList"></div>
+        <div class="moment-list" id="momentList" data-custom-target="moments"></div>
       </section>
 
       <section class="view" id="view-us" aria-labelledby="usTitle">
@@ -172,7 +172,7 @@
             </div>
           </div>
         </section>
-        <div class="profile-card">
+        <div class="profile-card" data-custom-target="profile">
           <div class="avatar" id="avatarOne">Я</div>
           <div class="profile-fields">
             <label for="nameOne">Твоё имя</label>
@@ -263,8 +263,27 @@
             <label class="custom-switch-row"><span><strong>Показывать нижнюю навигацию</strong><small>Переход между основными разделами</small></span><span class="switch-control"><input id="showNavSetting" type="checkbox" checked><span></span></span></label>
           </div>
           <div class="custom-group custom-switch-row">
-            <span><strong>Режим визуального редактора</strong><small>Выделение элементов интерфейса для точечной настройки появится в следующем этапе.</small></span>
+            <span><strong>Визуальный редактор</strong><small>Выбери элемент и настрой его отступы, скругление и прозрачность.</small></span>
             <label class="switch-control"><input id="visualEditorSetting" type="checkbox"><span></span></label>
+          </div>
+          <div class="custom-editor" id="visualEditorPanel" hidden>
+            <label for="visualTarget"><strong>Элемент интерфейса</strong></label>
+            <select id="visualTarget">
+              <option value="topbar">Верхняя панель</option><option value="chat">Экран чата</option>
+              <option value="messages">Область сообщений</option><option value="composer">Поле ввода</option>
+              <option value="navigation">Нижняя навигация</option><option value="moments">Список моментов</option>
+              <option value="profile">Карточки профиля</option>
+            </select>
+            <label for="editorPadding"><strong>Внутренние отступы</strong><output id="editorPaddingValue">12 px</output></label>
+            <input id="editorPadding" type="range" min="0" max="40" value="12">
+            <label for="editorRadius"><strong>Скругление</strong><output id="editorRadiusValue">12 px</output></label>
+            <input id="editorRadius" type="range" min="0" max="36" value="12">
+            <label for="editorOpacity"><strong>Прозрачность</strong><output id="editorOpacityValue">100%</output></label>
+            <input id="editorOpacity" type="range" min="30" max="100" value="100">
+            <div class="custom-editor-actions">
+              <button class="outline-button" id="applyElementStyle" type="button">Применить к элементу</button>
+              <button class="text-button" id="resetElementStyle" type="button">Сбросить элемент</button>
+            </div>
           </div>
           <div class="custom-preview" aria-live="polite">
             <span class="eyebrow">ПРЕДПРОСМОТР</span>
@@ -317,7 +336,7 @@
       </section>
     </main>
 
-    <nav class="bottom-nav" aria-label="Основная навигация">
+    <nav class="bottom-nav" data-custom-target="navigation" aria-label="Основная навигация">
       <button class="nav-button active" data-view="chat" type="button"><span>⌂</span><small>Чат</small></button>
       <button class="nav-button" data-view="moments" type="button"><span>✧</span><small>Моменты</small></button>
       <button class="nav-button" data-view="us" type="button"><span>♡</span><small>Мы</small></button>
