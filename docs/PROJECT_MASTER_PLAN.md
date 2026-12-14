@@ -100,7 +100,7 @@ The malformed shell-path regular expression was corrected on `project-control` a
 Supabase Advisor reports leaked-password protection as disabled. This remains a separate Auth configuration warning. Review and enable it in a controlled step, considering the effect on password creation and reset.
 
 ### P1 — Functional and browser test coverage
-The first PR validation run passed all three JavaScript syntax checks. This is a quality gate, not proof of application behavior. Browser-level and cross-device tests are still required for auth, space onboarding, messaging, media, calls and offline behavior.
+The JavaScript syntax checks are in place. An initial Playwright smoke-test layer has now been added on `project-control`: it serves the app under the GitHub Pages `/ONLY-US/` path, mocks the Supabase client to avoid real accounts/network state, checks the signed-out gate and core asset references, and verifies service-worker registration/scope. The first GitHub Actions execution is pending. These tests do not prove authentication, membership, messaging, media, calls, offline fallback or cross-device behavior.
 
 ## 7. Roadmap and task statuses
 
@@ -112,7 +112,8 @@ The first PR validation run passed all three JavaScript syntax checks. This is a
 
 ### Phase 1 — Stabilize foundation
 - [x] Fix the service-worker syntax error on `project-control`; `node --check` passed and asset-path matching was verified for the GitHub Pages `/ONLY-US/` subpath. Browser registration, cache lifecycle and offline behavior still require live testing.
-- [x] Add automated JavaScript syntax validation to CI for `config.js`, the `app.js` ES module, and `sw.js`; validation runs on pull requests and gates production deployment. The first PR workflow run completed successfully: all three checks passed, and deployment was correctly skipped.
+- [x] Add automated JavaScript syntax validation to CI for `config.js`, the `app.js` ES module, and `sw.js`; validation runs on pull requests and gates production deployment. The syntax-check job has passed on the PR.
+- [ ] Run the initial Playwright browser suite in GitHub Actions; verify the Chromium install, local server, auth-gate smoke test and Service Worker subpath scope. Browser tests now gate the deploy job.
 - [x] Inspect live RPC function definitions, grants and ownership.
 - [x] Reconcile the public RPC wrapper security mode: production public wrappers now use `SECURITY INVOKER`, while the restricted implementations remain `SECURITY DEFINER` in `private`.
 - [x] Confirmed `anon` cannot execute either public RPC; `authenticated` can. Confirmed the Supabase security advisor no longer reports these two wrappers.
@@ -166,4 +167,4 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The PR validation workflow has passed on `project-control`. Before merging, finish the PR review and apply the workflow hardening recorded in this change. Then perform a controlled browser test of the service worker on the published app when the corrected branch is ready for release. The remaining foundation checks are authenticated create/join RPC behavior from the app, session restore, and second-member onboarding on a separate account/device. Do not combine these checks with redesign or new feature work.
+The Playwright smoke-test layer is committed on `project-control`; the first CI execution must pass before treating it as established coverage. Review any failures and correct the tests or harness without changing application behavior unless a reproducible application defect is found. The next browser coverage should remain narrow: app boot, signed-out gate, static asset loading and Service Worker registration under `/ONLY-US/`. Authenticated create/join RPC behavior, session restore, second-member onboarding, messaging, media, calls and offline fallback remain separate follow-up checks. Do not merge to `main` or bundle these checks with redesign/new features.
