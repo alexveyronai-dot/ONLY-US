@@ -71,7 +71,7 @@
     </section>
 
     <main id="mainContent">
-      <section class="view active" id="view-chat" data-custom-target="chat" aria-labelledby="chatTitle">
+      <section class="view active chat-view chat-redesign-v1" id="view-chat" data-custom-target="chat" aria-labelledby="chatTitle" data-ui-version="soft-monochrome-v1">
         <header class="conversation-header">
           <div class="conversation-person">
             <div class="conversation-avatar" id="chatPartnerAvatar">♡</div>
@@ -87,18 +87,18 @@
           </div>
         </header>
 
-        <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
+        <div class="chat-notice chat-context-note" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
         <div class="messages" id="messages" data-custom-target="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
-        <div class="record-tools">
-          <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить голосовое или видеокружок">🎙 Голосовое</button>
-          <button class="record-button" id="recordButton" type="button">Записать</button>
+        <div class="record-tools record-dock" aria-label="Запись голосовых сообщений и видеокружков">
+          <button class="record-mode-button" id="recordModeToggle" type="button" aria-label="Переключить тип записи: голосовое или видеокружок">Голосовое</button>
+          <button class="record-button" id="recordButton" type="button" aria-label="Начать или остановить запись">Записать</button>
         </div>
-        <div class="record-preview" id="recordPreview" hidden></div>
-        <form class="composer" id="messageForm" data-custom-target="composer">
-          <label class="attachment-button" for="attachmentInput" aria-label="Добавить фото, видео или аудио">＋</label>
+        <div class="record-preview" id="recordPreview" hidden role="status" aria-live="polite"></div>
+        <form class="composer chat-composer" id="messageForm" data-custom-target="composer">
+          <label class="attachment-button" for="attachmentInput" aria-label="Добавить фото, видео или аудио" title="Прикрепить файл">＋</label>
           <input id="attachmentInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/wav,audio/x-wav,audio/aac" hidden>
-          <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Написать нам…" aria-label="Сообщение">
+          <input id="messageInput" type="text" maxlength="2000" autocomplete="off" placeholder="Сообщение…" aria-label="Сообщение">
           <button class="send-button" type="submit" aria-label="Отправить сообщение">↑</button>
         </form>
         <section class="call-panel" id="callPanel" hidden aria-live="polite">
