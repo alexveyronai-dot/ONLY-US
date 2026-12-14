@@ -169,7 +169,7 @@ A task is complete only when:
 
 The user clarified that the existing interface is fully open to redesign during the process. Existing layouts, controls and visual patterns are prototypes, not constraints. Preserve verified product behavior and backend contracts where useful, but redesign the interface and interaction patterns freely when the new design improves the product. Work in small reviewable iterations: design one screen, implement it on `project-control`, test its behavior, show it to the user, revise from feedback, then move to the next screen. Do not wait for every screen to be fully specified before beginning implementation. Do not alter `main` or production without explicit review.
 
-The first implementation candidate is the Chat screen. Its visual and interaction design must cover text messages, media attachments, voice recording/playback, video circles, reactions, composer behavior, audio/video call entry and active-call state. Existing media and call code is not assumed to dictate the UI. Before changing code, map current event handlers, DOM IDs, data contracts and limitations so that redesign does not silently remove existing functionality.
+The first implementation candidate was the Chat screen. A first visual pass is now committed on `project-control`; it updates the chat composition and Soft Monochrome surfaces while preserving existing DOM IDs and JavaScript event contracts. The pass includes the conversation header, call controls, message bubbles, reactions, attachment/recording area, composer and call panel. It is a first iteration, not final approved design.
 
 A first architecture document has been created on `project-control`:
 - `docs/UI_ARCHITECTURE.md` — screen inventory, responsibilities, navigation rules, shared states, Soft Monochrome principles and the agreed design-first sequence.
@@ -179,7 +179,7 @@ Current design direction:
 - Soft Monochrome, based on the user's selected third visual reference.
 - Apply the same visual language across the whole application.
 - Do not assume a strict black-and-white-only palette: the user initially considered removing color, then explicitly corrected that and accepted the third reference as-is. The exact palette remains to be decided during design-system work.
-- No interface code changes until the screen layouts and design system are agreed.
+- Interface changes are allowed screen-by-screen before the entire app is fully specified. Each iteration stays on `project-control`, is shown for review, and can be revised.
 
 Next work:
 1. Finalize the shared app frame and navigation as a reusable shell.
@@ -190,4 +190,12 @@ Next work:
 6. Evolve the design system and customization controls alongside the screens, then verify responsive behavior on Android and iPhone.
 7. Expand Playwright coverage after each implemented screen has an agreed structure and meaningful behavior.
 
-Keep the existing three technical Playwright smoke tests unchanged. Keep all work on `project-control`; do not merge or deploy to `main` without explicit review.
+Keep the existing three technical Playwright smoke tests unchanged for now. Keep all work on `project-control`; do not merge or deploy to `main` without explicit review.
+
+### Chat screen iteration 1 — 2026-12-14
+- `index.html`: added a versioned chat redesign class and semantic labels while preserving all JavaScript-targeted IDs.
+- `style.css`: added a scoped Soft Monochrome presentation layer for the chat header, messages, reactions, recording controls, composer, attachment preview and call panel, including narrow-phone and reduced-motion rules.
+- `app.js`: intentionally unchanged; existing behavior and backend contracts remain the integration baseline.
+- Static DOM audit: all 101 unique IDs referenced through `$(...)` in `app.js` are present in `index.html` (no missing IDs).
+- Not yet verified: rendered appearance in a real browser/device, recording preview workflow, end-to-end messaging/media, and WebRTC across two devices/networks.
+- Commits: HTML `cceb54027dac9e01c20b2c21ca30dc00b833bd12`; CSS `43a0f9a9f2aba1e8b6b0cfc46558a855c4bd23a2`.
