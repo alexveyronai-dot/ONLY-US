@@ -58,10 +58,10 @@
     <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
   </section>
     <header class="topbar">
-      <a class="brand" href="#chat" aria-label="ONLY US">
+      <button class="brand settings-brand-button" id="settingsShortcut" type="button" aria-label="Открыть настройки ONLY US">
         <img src="./cat.svg" alt="" class="brand-cat">
         <span>ONLY US</span>
-      </a>
+      </button>
       <button class="icon-button" id="profileShortcut" aria-label="Открыть профиль">♡</button>
     </header>
     <section class="space-home-status" id="spaceHomeStatus" hidden aria-live="polite">
@@ -140,7 +140,28 @@
             <h1 id="usTitle">Мы.</h1>
           </div>
         </div>
-        <section class="account-panel" id="accountPanel">
+      </section>
+
+      <section class="view settings-view" id="view-settings" aria-labelledby="settingsTitle">
+        <div class="settings-topline">
+          <button class="settings-back" id="settingsBack" type="button" aria-label="Назад">←</button>
+          <div><p class="eyebrow">ЦЕНТР УПРАВЛЕНИЯ</p><h1 id="settingsTitle">Настройки.</h1></div>
+        </div>
+        <div class="settings-layout">
+          <nav class="settings-categories" aria-label="Категории настроек">
+            <button class="settings-category active" type="button" data-settings-category="personal">Личное и оформление <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="privacy">Приватность <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="notifications">Уведомления и звуки <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="space">Общее пространство <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="storage">Медиа и хранилище <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="security">Безопасность <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="advanced">Дополнительно <span>›</span></button>
+          </nav>
+          <div class="settings-content">
+            <section class="settings-category-panel active" data-settings-panel="personal">
+              <p class="eyebrow">ТВОИ НАСТРОЙКИ</p>
+              <h2>Личное и оформление</h2>
+                      <section class="account-panel" id="accountPanel">
           <p class="eyebrow">АККАУНТ</p>
           <p id="appConnectionStatus">Аккаунт подключён.</p>
           <div id="spacePanel" hidden>
@@ -212,6 +233,40 @@
         <div class="settings-note">
           <p class="eyebrow">ОБЩИЙ ПРОФИЛЬ</p>
           <p id="profileHint">После подключения второго участника вы будете видеть изменения профилей друг друга. Имя и статус сохраняются в общем пространстве.</p>
+        </div>
+
+            </section>
+            <section class="settings-category-panel" data-settings-panel="privacy" hidden>
+              <p class="eyebrow">ТОЛЬКО ТВОИ ДАННЫЕ</p><h2>Приватность.</h2>
+              <p class="settings-description">Здесь будут собраны настройки видимости, статуса активности, прочтения сообщений, блокировки и управления персональными данными.</p>
+              <div class="settings-placeholder">Настройки приватности подготовлены к следующему этапу разработки.</div>
+            </section>
+            <section class="settings-category-panel" data-settings-panel="notifications" hidden>
+              <p class="eyebrow">НИЧЕГО ЛИШНЕГО</p><h2>Уведомления и звуки.</h2>
+              <p class="settings-description">Звуки сообщений, отдельные сигналы, вибрация, тихий режим и индивидуальные правила уведомлений.</p>
+              <div class="settings-placeholder">Раздел будет подключён отдельно, чтобы настройки действительно управляли уведомлениями устройства.</div>
+            </section>
+            <section class="settings-category-panel" data-settings-panel="space" hidden>
+              <p class="eyebrow">ВАШЕ ОБЩЕЕ МЕСТО</p><h2>Общее пространство.</h2>
+              <p class="settings-description">Название, обложка, приглашения, участники и совместные параметры. Личные темы участников останутся независимыми.</p>
+              <div class="settings-placeholder">Управление пространством будет расширено здесь.</div>
+            </section>
+            <section class="settings-category-panel" data-settings-panel="storage" hidden>
+              <p class="eyebrow">ВАШИ ФАЙЛЫ</p><h2>Медиа и хранилище.</h2>
+              <p class="settings-description">Объём файлов, загрузки, автосохранение, кэш и управление медиатекой.</p>
+              <div class="settings-placeholder">Инструменты управления хранилищем появятся в этом разделе.</div>
+            </section>
+            <section class="settings-category-panel" data-settings-panel="security" hidden>
+              <p class="eyebrow">ЗАЩИТА АККАУНТА</p><h2>Безопасность.</h2>
+              <p class="settings-description">Способы входа, активные сеансы, подтверждение аккаунта и параметры защиты.</p>
+              <div class="settings-placeholder">Здесь будут реальные настройки безопасности аккаунта.</div>
+            </section>
+            <section class="settings-category-panel" data-settings-panel="advanced" hidden>
+              <p class="eyebrow">ДЛЯ ТЕХ, КТО ЛЮБИТ ПОКРУТИТЬ</p><h2>Дополнительно.</h2>
+              <p class="settings-description">Экспериментальные функции, редактор интерфейса, резервные копии, сведения о приложении и диагностика.</p>
+              <div class="settings-placeholder">Дополнительные инструменты будут добавляться по мере разработки.</div>
+            </section>
+          </div>
         </div>
       </section>
     </main>
