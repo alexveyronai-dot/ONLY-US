@@ -264,3 +264,23 @@ html,body{background:var(--app-bg);color:var(--app-fg);font-size:calc(16px * var
 .app-shell[data-theme="whiteout"] .chat-notice,.app-shell[data-theme="whiteout"] .settings-note,.app-shell[data-theme="whiteout"] .profile-card,.app-shell[data-theme="whiteout"] .account-panel,.app-shell[data-theme="whiteout"] .moment-card,.app-shell[data-theme="whiteout"] .customization-panel{border-color:var(--app-line)}
 .app-shell[data-theme="whiteout"] .composer input,.app-shell[data-theme="whiteout"] .moment-form input,.app-shell[data-theme="whiteout"] .moment-form textarea,.app-shell[data-theme="whiteout"] .profile-fields input{border-color:var(--app-line);color:#000}
 .app-shell[data-theme="whiteout"] .composer input::placeholder,.app-shell[data-theme="whiteout"] .moment-form input::placeholder,.app-shell[data-theme="whiteout"] .moment-form textarea::placeholder{color:var(--app-muted)}
+
+
+/* Central settings hub */
+.settings-brand-button{border:0;background:transparent;padding:0;cursor:pointer}
+.settings-brand-button:focus-visible,.settings-back:focus-visible,.settings-category:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.settings-view{padding-top:24px}
+.settings-topline{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.settings-topline .eyebrow{margin-bottom:6px}
+.settings-back{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--app-line,var(--line));border-radius:50%;background:transparent;color:var(--app-fg,var(--white));font-size:23px}
+.settings-layout{display:grid;gap:22px}
+.settings-categories{display:grid;gap:7px}
+.settings-category{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 13px;border:1px solid var(--app-line,var(--line));border-radius:12px;background:transparent;color:var(--app-fg,var(--white));text-align:left;font-size:13px}
+.settings-category span{font-size:20px;opacity:.55}
+.settings-category.active{background:var(--app-fg,var(--white));color:var(--app-bg,var(--black))}
+.settings-category-panel>h2{font-size:25px;letter-spacing:-.04em;margin:0 0 14px}
+.settings-description{font-size:13px;line-height:1.6;color:var(--app-muted,var(--muted))}
+.settings-placeholder{padding:16px;border:1px dashed var(--app-line,var(--line));border-radius:12px;font-size:12px;line-height:1.55;color:var(--app-muted,var(--muted))}
+.settings-category-panel [hidden]{display:none!important}
+.settings-category-panel .account-panel:first-child{margin-top:12px}
+@media(min-width:680px){.settings-layout{grid-template-columns:220px minmax(0,1fr);align-items:start}.settings-categories{position:sticky;top:18px}.settings-content{min-width:0}}
