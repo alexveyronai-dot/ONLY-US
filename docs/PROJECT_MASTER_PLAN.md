@@ -167,4 +167,22 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The Playwright smoke-test layer is committed on `project-control` and its first successful CI run passed all three Chromium tests. The next step is to extend coverage cautiously with deterministic UI checks, then plan a separate controlled browser test against the published app. The next browser coverage should remain narrow: app boot, signed-out gate, static asset loading and Service Worker registration under `/ONLY-US/`. Authenticated create/join RPC behavior, session restore, second-member onboarding, messaging, media, calls and offline fallback remain separate follow-up checks. Do not merge to `main` or bundle these checks with redesign/new features.
+The user paused UI-test expansion because the interface design is not yet settled. Do not add visual-screen Playwright tests or change the app UI until the screen architecture and design are agreed.
+
+A first architecture document has been created on `project-control`:
+- `docs/UI_ARCHITECTURE.md` — screen inventory, responsibilities, navigation rules, shared states, Soft Monochrome principles and the agreed design-first sequence.
+
+Current design direction:
+- Soft Monochrome, based on the user's selected third visual reference.
+- Apply the same visual language across the whole application.
+- Do not assume a strict black-and-white-only palette: the user initially considered removing color, then explicitly corrected that and accepted the third reference as-is. The exact palette remains to be decided during design-system work.
+- No interface code changes until the screen layouts and design system are agreed.
+
+Next work:
+1. Review and refine the screen architecture with the user.
+2. Design the shared app frame and navigation.
+3. Design each screen in sequence, then the settings center and customization workshop.
+4. Define the design system and mobile adaptations.
+5. Only after approval, implement the UI and expand Playwright coverage.
+
+Keep the existing three technical Playwright smoke tests unchanged. Keep all work on `project-control`; do not merge or deploy to `main` without explicit review.
