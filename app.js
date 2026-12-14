@@ -480,6 +480,72 @@ $("googleSignInButton").addEventListener("click",async()=>{
   }
 });
 
+function setRecoveryMode(enabled){
+  $("authRecoveryPanel").hidden=!enabled;
+  $("authForm").hidden=enabled;
+  $("recoveryTrigger").hidden=enabled;
+  $("authDivider")?.toggleAttribute("hidden",enabled);
+  $("googleSignInButton").hidden=enabled;
+  $("resendConfirmationButton").hidden=enabled;
+  if(enabled){
+    $("recoveryEmail").value=$("authEmail").value.trim();
+    $("recoveryRequestForm").hidden=false;
+    $("recoveryUpdateForm").hidden=true;
+  }
+}
+$("recoveryTrigger").addEventListener("click",()=>setRecoveryMode(true));
+$("recoveryBackButton").addEventListener("click",()=>{
+  setRecoveryMode(false);
+  setStatus("Войди в свой аккаунт.");
+});
+$("recoveryRequestForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!supabase)return;
+  const email=$("recoveryEmail").value.trim();
+  const button=$("recoveryRequestForm").querySelector('button[type="submit"]');
+  button.disabled=true;
+  setStatus("Отправляем ссылку для восстановления…");
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{
+      redirectTo:window.location.origin+window.location.pathname
+    });
+    if(error){
+      const message=error.message||"не удалось отправить письмо.";
+      setStatus(message.toLowerCase().includes("rate")||message.includes("429")
+        ?"Сработал лимит отправки писем. Подожди немного и попробуй позже."
+        :"Не удалось отправить ссылку: "+message);
+      button.disabled=false;
+      return;
+    }
+    setStatus("Если аккаунт с такой почтой существует, на неё отправлена ссылка для смены пароля. Проверь входящие и папку «Спам».");
+    window.setTimeout(()=>{button.disabled=false;},60000);
+  }catch(error){
+    setStatus("Ошибка отправки: "+(error?.message||"не удалось связаться с сервером."));
+    button.disabled=false;
+  }
+});
+$("recoveryUpdateForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!supabase)return;
+  const password=$("recoveryNewPassword").value;
+  const confirmation=$("recoveryConfirmPassword").value;
+  if(password.length<6){setStatus("Пароль должен содержать не меньше 6 символов.");return;}
+  if(password!==confirmation){setStatus("Пароли не совпадают. Проверь оба поля.");return;}
+  const button=$("recoveryUpdateForm").querySelector('button[type="submit"]');
+  button.disabled=true;
+  setStatus("Сохраняем новый пароль…");
+  try{
+    const {error}=await supabase.auth.updateUser({password});
+    if(error)throw error;
+    await supabase.auth.signOut();
+    $("recoveryNewPassword").value="";
+    $("recoveryConfirmPassword").value="";
+    setRecoveryMode(false);
+    setStatus("Пароль изменён. Теперь войди с новым паролем.");
+  }catch(error){
+    setStatus("Не удалось изменить пароль: "+(error?.message||"ссылка могла устареть."));
+  }finally{button.disabled=false;}
+});
 $("authForm").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!supabase) return;
@@ -761,7 +827,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 renderMessages();renderMoments();renderNames();
 if(supabase){
   // Defer work until after the auth event callback releases the internal auth lock.
-  supabase.auth.onAuthStateChange(()=>{
+  supabase.auth.onAuthStateChange((event)=>{
+    if(event==="PASSWORD_RECOVERY"){
+      setAuthScreen(false);
+      setRecoveryMode(true);
+      $("recoveryRequestForm").hidden=true;
+      $("recoveryUpdateForm").hidden=false;
+      setStatus("Ссылка подтверждена. Придумай новый пароль.");
+      return;
+    }
     setTimeout(()=>refreshAccount().catch(error=>setStatus(error.message)),0);
   });
 }
