@@ -69,8 +69,19 @@ function renderMessages(){
   }).join("");
   root.scrollTop = root.scrollHeight;
 }
+function renderGallery(){
+  const photos = state.moments.filter(item => item.photoUrl);
+  $("galleryCount").textContent = photos.length;
+  const root = $("galleryGrid");
+  if(!photos.length){
+    root.innerHTML = '<div class="empty-state gallery-empty">Здесь появятся фотографии из ваших моментов.</div>';
+    return;
+  }
+  root.innerHTML = photos.map(item => '<figure class="gallery-item"><img loading="lazy" src="'+escapeHTML(item.photoUrl)+'" alt="'+escapeHTML(item.photoName||item.title||"Фотография")+'"><figcaption>'+escapeHTML(item.title||"Без названия")+'</figcaption></figure>').join("");
+}
 function renderMoments(){
   $("momentCount").textContent = state.moments.length;
+  renderGallery();
   const root = $("momentList");
   if(!state.moments.length){ root.innerHTML = '<div class="empty-state">Пока ни одного момента.<br>Самое время сохранить первый.</div>'; return; }
   root.innerHTML = state.moments.map(item => '<article class="moment-card">'+(item.photoUrl?'<img class="moment-photo" loading="lazy" src="'+escapeHTML(item.photoUrl)+'" alt="'+escapeHTML(item.photoName||item.title)+'">':"")+'<h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
