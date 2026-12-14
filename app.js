@@ -22,8 +22,16 @@ let callChannel = null,callChannelReady=false,callSignalQueue=Promise.resolve(),
 let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[],pendingLocalIce=[],callSignalReadyForIce=false;
 
 if (configured) {
-  try { supabase = createClient(config.url, config.anonKey); }
-  catch (error) { console.error("Supabase init failed", error); }
+  try {
+    supabase = createClient(config.url, config.anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        storage: window.localStorage
+      }
+    });
+  } catch (error) { console.error("Supabase init failed", error); }
 }
 
 function persist(){ localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -568,7 +576,14 @@ $("signUpButton").addEventListener("click",async()=>{
       options:{emailRedirectTo:window.location.origin+window.location.pathname}
     });
     if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
-    setStatus(data.session ? "Аккаунт создан. Теперь войди." : "Запрос обработан. Если адрес новый, проверь почту. Если аккаунт уже существует, используй вход.");
+    if(data.session){
+      setStatus("Аккаунт создан и вход выполнен. Открываем ONLY US…");
+      await refreshAccount();
+    }else if(data.user){
+      setStatus("Аккаунт создан, но вход пока не активирован. Подтверди адрес по ссылке из письма, затем вернись сюда и войди. Если письмо не пришло, проверь «Спам» или запроси повторную отправку.");
+    }else{
+      setStatus("Supabase не вернул подтверждение создания аккаунта. Попробуй ещё раз позже.");
+    }
   }catch(error){setStatus("Ошибка регистрации: "+(error?.message||"не удалось связаться с сервером."));}
 });
 
