@@ -77,9 +77,34 @@ drop policy if exists "Members can read their spaces" on public.spaces;
 create policy "Members can read their spaces" on public.spaces for select to authenticated
 using (exists (select 1 from public.space_members m where m.space_id = id and m.user_id = (select auth.uid())));
 
+-- Allow each participant to see both membership rows in their own space.
+-- The SECURITY DEFINER helper avoids recursive RLS evaluation on space_members.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_space_member(p_space_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.space_members sm
+    where sm.space_id = p_space_id
+      and sm.user_id = (select auth.uid())
+  );
+$;
+revoke all on function private.is_space_member(uuid) from public, anon, authenticated;
+grant execute on function private.is_space_member(uuid) to authenticated;
+
 drop policy if exists "Users can read own memberships" on public.space_members;
-create policy "Users can read own memberships" on public.space_members for select to authenticated
-using (user_id = (select auth.uid()));
+drop policy if exists "Members can read memberships in their space" on public.space_members;
+create policy "Members can read memberships in their space" on public.space_members
+for select to authenticated
+using (private.is_space_member(space_id));
 
 drop policy if exists "Members can read messages" on public.messages;
 create policy "Members can read messages" on public.messages for select to authenticated
