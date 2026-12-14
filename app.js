@@ -679,82 +679,122 @@ if(supabase){
 refreshAccount().catch(error=>setStatus("Ошибка подключения: "+error.message));
 
 
-// Local customization engine. Preferences never sync to the other participant.
-const CUSTOM_KEY="only-us-customization-v1";
-const defaultCustomization={theme:"midnight",fontScale:100,density:"standard",bubbles:"rounded",motion:true};
+// Unified local customization engine. Every preference belongs to this device/account.
+const CUSTOM_KEY="only-us-customization-v2";
+const defaultCustomization={
+  theme:"midnight",fontScale:100,density:"standard",bubbles:"rounded",motion:true,
+  bg:"#000000",fg:"#ffffff",line:"#555555",mine:"#ffffff",theirs:"#242424",bubbleText:"#000000",
+  fontFamily:"system",width:760,radius:16,buttonShape:"round",wallpaper:"plain",showTopbar:true,showNav:true,visualEditor:false
+};
 function readCustomization(){
   try{return {...defaultCustomization,...JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}")};}
   catch{return {...defaultCustomization};}
 }
 let customization=readCustomization();
 function applyCustomization(){
-  const shell=$("appShell");
-  if(!shell)return;
+  const shell=$("appShell"); if(!shell)return;
+  const root=document.documentElement;
   shell.dataset.theme=customization.theme;
   shell.dataset.density=customization.density;
   shell.dataset.bubbles=customization.bubbles;
   shell.dataset.motion=customization.motion?"on":"off";
+  shell.dataset.buttonShape=customization.buttonShape;
+  shell.dataset.wallpaper=customization.wallpaper;
+  shell.dataset.visualEditor=customization.visualEditor?"on":"off";
   shell.style.setProperty("--app-font-scale",String(customization.fontScale/100));
+  shell.style.setProperty("--app-bg",customization.bg);
+  shell.style.setProperty("--app-fg",customization.fg);
+  shell.style.setProperty("--app-line",hexToRgba(customization.line,.45));
+  shell.style.setProperty("--app-mine",customization.mine);
+  shell.style.setProperty("--app-theirs",customization.theirs);
+  shell.style.setProperty("--app-bubble-text",customization.bubbleText);
+  shell.style.setProperty("--app-width",customization.width+"px");
+  shell.style.setProperty("--app-bubble-radius",customization.radius+"px");
+  const fonts={system:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',inter:'Inter,system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,SFMono-Regular,Consolas,monospace'};
+  shell.style.setProperty("--app-font-family",fonts[customization.fontFamily]||fonts.system);
   $("fontScale").value=String(customization.fontScale);
   $("fontScaleValue").textContent=customization.fontScale+"%";
   $("densitySetting").value=customization.density;
   $("bubbleSetting").value=customization.bubbles;
   $("motionSetting").checked=Boolean(customization.motion);
+  $("customBg").value=customization.bg;$("customFg").value=customization.fg;
+  $("customLine").value=customization.line;$("customMine").value=customization.mine;
+  $("customTheirs").value=customization.theirs;$("customBubbleText").value=customization.bubbleText;
+  $("fontFamilySetting").value=customization.fontFamily;
+  $("widthSetting").value=String(customization.width);$("widthSettingValue").textContent=customization.width+" px";
+  $("radiusSetting").value=String(customization.radius);$("radiusSettingValue").textContent=customization.radius+" px";
+  $("buttonShapeSetting").value=customization.buttonShape;$("wallpaperSetting").value=customization.wallpaper;
+  $("showTopbarSetting").checked=Boolean(customization.showTopbar);
+  $("showNavSetting").checked=Boolean(customization.showNav);
+  $("visualEditorSetting").checked=Boolean(customization.visualEditor);
   document.querySelectorAll(".theme-preset").forEach(button=>button.classList.toggle("active",button.dataset.theme===customization.theme));
-  const preview=document.querySelector(".preview-message");
-  if(preview)preview.style.borderRadius=getComputedStyle(shell).getPropertyValue("--app-bubble-radius");
 }
-function saveCustomization(){
-  localStorage.setItem(CUSTOM_KEY,JSON.stringify(customization));
-  applyCustomization();
+function hexToRgba(hex,alpha){
+  const value=String(hex||"#555555").replace("#","");
+  const full=value.length===3?value.split("").map(x=>x+x).join(""):value;
+  const n=parseInt(full,16);if(!Number.isFinite(n))return "rgba(128,128,128,"+alpha+")";
+  return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+alpha+")";
+}
+function saveCustomization(){localStorage.setItem(CUSTOM_KEY,JSON.stringify(customization));applyCustomization();}
+function bindCustom(id,key,transform=value=>value,eventName="change"){
+  $(id).addEventListener(eventName,event=>{customization[key]=transform(event.target.type==="checkbox"?event.target.checked:event.target.value);saveCustomization();});
 }
 document.querySelectorAll(".theme-preset").forEach(button=>button.addEventListener("click",()=>{
   customization.theme=button.dataset.theme;
+  if(customization.theme==="midnight"){customization.bg="#000000";customization.fg="#ffffff";customization.mine="#ffffff";customization.theirs="#242424";customization.bubbleText="#000000";}
+  if(customization.theme==="whiteout"){customization.bg="#ffffff";customization.fg="#000000";customization.mine="#000000";customization.theirs="#eeeeee";customization.bubbleText="#ffffff";}
+  if(customization.theme==="contrast"){customization.bg="#000000";customization.fg="#ffffff";customization.mine="#ffffff";customization.theirs="#000000";customization.bubbleText="#000000";customization.line="#ffffff";}
   saveCustomization();
 }));
-$("fontScale").addEventListener("input",event=>{
-  customization.fontScale=Number(event.target.value);
-  saveCustomization();
-});
-$("densitySetting").addEventListener("change",event=>{
-  customization.density=event.target.value;
-  saveCustomization();
-});
-$("bubbleSetting").addEventListener("change",event=>{
-  customization.bubbles=event.target.value;
-  saveCustomization();
-});
-$("motionSetting").addEventListener("change",event=>{
-  customization.motion=event.target.checked;
-  saveCustomization();
-});
-$("resetCustomization").addEventListener("click",()=>{
-  customization={...defaultCustomization};
-  saveCustomization();
-});
+bindCustom("fontScale","fontScale",Number,"input");
+bindCustom("densitySetting","density");
+bindCustom("bubbleSetting","bubbles");
+bindCustom("motionSetting","motion",Boolean);
+bindCustom("customBg","bg");bindCustom("customFg","fg");bindCustom("customLine","line");
+bindCustom("customMine","mine");bindCustom("customTheirs","theirs");bindCustom("customBubbleText","bubbleText");
+bindCustom("fontFamilySetting","fontFamily");
+bindCustom("widthSetting","width",Number,"input");
+bindCustom("radiusSetting","radius",Number,"input");
+bindCustom("buttonShapeSetting","buttonShape");bindCustom("wallpaperSetting","wallpaper");
+bindCustom("showTopbarSetting","showTopbar",Boolean);
+bindCustom("showNavSetting","showNav",Boolean);
+bindCustom("visualEditorSetting","visualEditor",Boolean);
+$("resetCustomization").addEventListener("click",()=>{customization={...defaultCustomization};saveCustomization();});
 applyCustomization();
 
 
-// Central settings navigation. The cat logo opens the hub from every main screen.
+// Central settings navigation. Open/close the hub explicitly and preserve the previous screen.
 let previousMainView="chat";
-$("settingsShortcut").addEventListener("click",()=>{
+function openSettingsHub(){
   const active=document.querySelector(".view.active");
   if(active&&active.id!=="view-settings")previousMainView=active.id.replace("view-","");
-  showView("settings");
-  $("settingsTitle").textContent="Настройки.";
-  window.scrollTo({top:0,behavior:"smooth"});
-});
-$("settingsBack").addEventListener("click",()=>{
-  showView(previousMainView||"chat");
-  window.scrollTo({top:0,behavior:"smooth"});
-});
+  document.querySelectorAll(".view").forEach(view=>{view.classList.remove("active");view.setAttribute("aria-hidden","true");});
+  const panel=$("view-settings");
+  panel.hidden=false;
+  panel.classList.add("active");
+  panel.removeAttribute("aria-hidden");
+  document.querySelectorAll(".nav-button").forEach(nav=>nav.classList.remove("active"));
+  $("settingsShortcut").setAttribute("aria-expanded","true");
+  window.scrollTo({top:0,behavior:"auto"});
+}
+function closeSettingsHub(){
+  const panel=$("view-settings");
+  panel.classList.remove("active");
+  panel.setAttribute("aria-hidden","true");
+  const target=document.getElementById("view-"+(previousMainView||"chat"));
+  if(target){target.hidden=false;target.classList.add("active");target.removeAttribute("aria-hidden");}
+  document.querySelectorAll(".nav-button").forEach(nav=>nav.classList.toggle("active",nav.dataset.view===(previousMainView||"chat")));
+  $("settingsShortcut").setAttribute("aria-expanded","false");
+  window.scrollTo({top:0,behavior:"auto"});
+}
+$("settingsShortcut").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openSettingsHub();});
+$("settingsBack").addEventListener("click",closeSettingsHub);
 document.querySelectorAll(".settings-category").forEach(button=>button.addEventListener("click",()=>{
   const target=button.dataset.settingsCategory;
   document.querySelectorAll(".settings-category").forEach(item=>item.classList.toggle("active",item===button));
   document.querySelectorAll(".settings-category-panel").forEach(panel=>{
     const active=panel.dataset.settingsPanel===target;
-    panel.hidden=!active;
-    panel.classList.toggle("active",active);
+    panel.hidden=!active;panel.classList.toggle("active",active);
   });
-  window.scrollTo({top:0,behavior:"smooth"});
+  window.scrollTo({top:0,behavior:"auto"});
 }));
