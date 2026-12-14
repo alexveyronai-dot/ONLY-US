@@ -220,6 +220,52 @@
             <span><strong>Плавные анимации</strong><small>Переходы и появление элементов</small></span>
             <label class="switch-control"><input id="motionSetting" type="checkbox" checked><span></span></label>
           </div>
+
+          <div class="custom-group custom-advanced-group">
+            <div class="custom-group-title"><strong>Своя палитра</strong><span>Полный контроль цвета</span></div>
+            <div class="color-grid">
+              <label>Фон интерфейса <input id="customBg" type="color" value="#000000"></label>
+              <label>Основной текст <input id="customFg" type="color" value="#ffffff"></label>
+              <label>Линии и границы <input id="customLine" type="color" value="#555555"></label>
+              <label>Мои сообщения <input id="customMine" type="color" value="#ffffff"></label>
+              <label>Чужие сообщения <input id="customTheirs" type="color" value="#242424"></label>
+              <label>Текст сообщений <input id="customBubbleText" type="color" value="#000000"></label>
+            </div>
+          </div>
+          <div class="custom-group">
+            <label for="fontFamilySetting"><strong>Шрифт приложения</strong></label>
+            <select id="fontFamilySetting">
+              <option value="system">Системный</option>
+              <option value="inter">Inter</option>
+              <option value="serif">Serif</option>
+              <option value="mono">Monospace</option>
+            </select>
+          </div>
+          <div class="custom-group">
+            <label for="widthSetting"><strong>Ширина интерфейса</strong><output id="widthSettingValue">760 px</output></label>
+            <input id="widthSetting" type="range" min="420" max="1100" step="20" value="760">
+          </div>
+          <div class="custom-group">
+            <label for="radiusSetting"><strong>Округление элементов</strong><output id="radiusSettingValue">16 px</output></label>
+            <input id="radiusSetting" type="range" min="0" max="32" step="1" value="16">
+          </div>
+          <div class="custom-group">
+            <label for="buttonShapeSetting"><strong>Форма кнопок</strong></label>
+            <select id="buttonShapeSetting"><option value="soft">Мягкая</option><option value="round">Округлая</option><option value="square">Прямая</option></select>
+          </div>
+          <div class="custom-group">
+            <label for="wallpaperSetting"><strong>Фон экранов</strong></label>
+            <select id="wallpaperSetting"><option value="plain">Однотонный</option><option value="gradient">Мягкий градиент</option><option value="grid">Тонкая сетка</option></select>
+          </div>
+          <div class="custom-group">
+            <div class="custom-group-title"><strong>Элементы интерфейса</strong><span>Личная раскладка</span></div>
+            <label class="custom-switch-row"><span><strong>Показывать верхнюю панель</strong><small>Логотип и быстрый доступ к настройкам</small></span><span class="switch-control"><input id="showTopbarSetting" type="checkbox" checked><span></span></span></label>
+            <label class="custom-switch-row"><span><strong>Показывать нижнюю навигацию</strong><small>Переход между основными разделами</small></span><span class="switch-control"><input id="showNavSetting" type="checkbox" checked><span></span></span></label>
+          </div>
+          <div class="custom-group custom-switch-row">
+            <span><strong>Режим визуального редактора</strong><small>Выделение элементов интерфейса для точечной настройки появится в следующем этапе.</small></span>
+            <label class="switch-control"><input id="visualEditorSetting" type="checkbox"><span></span></label>
+          </div>
           <div class="custom-preview" aria-live="polite">
             <span class="eyebrow">ПРЕДПРОСМОТР</span>
             <div class="preview-message">Вот так будет выглядеть сообщение.</div>
