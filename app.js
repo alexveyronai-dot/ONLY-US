@@ -552,14 +552,19 @@ $("joinSpaceForm").addEventListener("submit",async event=>{
     button.disabled=false;
   }
 });
-$("signOutButton").addEventListener("click",async()=>{
-  if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
+async function signOutAndResetAccount(){
+  if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
   await closeCall(false);
-  if(callChannel) await supabase.removeChannel(callChannel);
-  callChannel=null;callChannelReady=false;
-  await supabase.auth.signOut();state.spaceId=null;state.messages=[];state.moments=[];persist();
+  if(callChannel){await supabase.removeChannel(callChannel);callChannel=null;}
+  callChannelReady=false;
+  const {error}=await supabase.auth.signOut();
+  if(error){setStatus("Не удалось выйти из аккаунта: "+error.message);return;}
+  state.spaceId=null;state.messages=[];state.moments=[];state.profiles=[];persist();
+  $("appShell").classList.remove("space-waiting","space-onboarding");
   renderMessages();renderMoments();await refreshAccount();
-});
+}
+$("signOutButton").addEventListener("click",signOutAndResetAccount);
+$("switchAccountButton").addEventListener("click",signOutAndResetAccount);
 $("messages").addEventListener("click",async event=>{
   const button=event.target.closest(".reaction-button");
   if(!button) return;
