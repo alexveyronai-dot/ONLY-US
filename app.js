@@ -714,12 +714,22 @@ refreshAccount().catch(error=>setStatus("Ошибка подключения: "+
 const CUSTOM_KEY="only-us-customization-v2";
 const defaultCustomization={
   theme:"midnight",fontScale:100,density:"standard",bubbles:"rounded",motion:true,
-  bg:"#000000",fg:"#ffffff",line:"#555555",mine:"#ffffff",theirs:"#242424",bubbleText:"#000000",
+  bg:"#111019",fg:"#F4F0FF",line:"#75658F",mine:"#7660A8",theirs:"#242131",bubbleText:"#FFFFFF",
   fontFamily:"system",width:760,radius:16,buttonShape:"round",wallpaper:"plain",detailOpacity:68,showTopbar:true,showNav:true,visualEditor:false,elementStyles:{}
 };
 function readCustomization(){
-  try{return {...defaultCustomization,...JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}")};}
-  catch{return {...defaultCustomization};}
+  try{
+    const saved=JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}");
+    const merged={...defaultCustomization,...saved};
+    // Migrate the former monochrome defaults to the approved ONLY-US visual direction.
+    if(saved.bg==="#000000") merged.bg=defaultCustomization.bg;
+    if(saved.fg==="#ffffff") merged.fg=defaultCustomization.fg;
+    if(saved.line==="#555555") merged.line=defaultCustomization.line;
+    if(saved.mine==="#ffffff") merged.mine=defaultCustomization.mine;
+    if(saved.theirs==="#242424") merged.theirs=defaultCustomization.theirs;
+    if(saved.bubbleText==="#000000") merged.bubbleText=defaultCustomization.bubbleText;
+    return merged;
+  }catch{return {...defaultCustomization};}
 }
 let customization=readCustomization();
 function applyCustomization(){
