@@ -42,11 +42,13 @@ function setAuthScreen(signedIn){
 function renderMessages(){
   const root = $("messages");
   if(!state.messages.length){
-    root.innerHTML = '<div class="empty-state">Здесь будут ваши сообщения.<br>Пока можно оставить первое.</div>';
+    root.innerHTML = '<div class="empty-state">Здесь начнётся ваша переписка.<br>Напиши первое сообщение или дождись её приглашения.</div>';
     return;
   }
   const emojis=["❤️","😂","🥺","🔥"];
   root.innerHTML = state.messages.map(item => {
+    const mine=item.userId===currentUser?.id;
+    const sender=state.profiles.find(profile=>profile.user_id===item.userId);
     let media = "";
     if(item.mediaUrl && item.attachmentType === "image"){
       media = '<img class="message-media" loading="lazy" src="'+escapeHTML(item.mediaUrl)+'" alt="'+escapeHTML(item.attachmentName||"Фото")+'">';
@@ -58,10 +60,12 @@ function renderMessages(){
     const reactions=emojis.map(emoji=>{
       const users=item.reactions||[];
       const count=users.filter(reaction=>reaction.emoji===emoji).length;
-      const mine=users.some(reaction=>reaction.emoji===emoji&&reaction.user_id===currentUser?.id);
-      return '<button class="reaction-button'+(mine?' selected':'')+'" type="button" data-message-id="'+escapeHTML(item.id||"")+'" data-emoji="'+emoji+'" aria-label="Реакция '+emoji+'">'+emoji+(count?' <span>'+count+'</span>':'')+'</button>';
+      const mineReaction=users.some(reaction=>reaction.emoji===emoji&&reaction.user_id===currentUser?.id);
+      return '<button class="reaction-button'+(mineReaction?' selected':'')+'" type="button" data-message-id="'+escapeHTML(item.id||"")+'" data-emoji="'+emoji+'" aria-label="Реакция '+emoji+'">'+emoji+(count?' <span>'+count+'</span>':'')+'</button>';
     }).join("");
-    return '<article class="message"><div class="message-caption">'+escapeHTML(item.text||"")+'</div>'+media+'<time>'+escapeHTML(item.time||"")+'</time><div class="message-reactions">'+reactions+'</div></article>';
+    const senderLine=mine?'':'<p class="message-sender">'+escapeHTML(sender?.display_name||"Она")+'</p>';
+    const caption=item.text?'<div class="message-caption">'+escapeHTML(item.text)+'</div>':'';
+    return '<article class="message '+(mine?'mine':'theirs')+'">'+senderLine+caption+media+'<time>'+escapeHTML(item.time||"")+'</time><div class="message-reactions">'+reactions+'</div></article>';
   }).join("");
   root.scrollTop = root.scrollHeight;
 }
@@ -76,6 +80,8 @@ function renderNames(){
   const partner = state.profiles.find(profile => profile.user_id !== currentUser?.id);
   const ownName = own?.display_name || state.names[0] || "Я";
   const partnerName = partner?.display_name || "Она";
+  $("chatTitle").textContent = partnerName;
+  $("chatPartnerAvatar").textContent = partnerName.trim().charAt(0).toUpperCase() || "♡";
   $("nameOne").value = ownName;
   $("statusOne").value = own?.status || "";
   $("nameTwo").textContent = partnerName;
@@ -347,6 +353,9 @@ async function refreshAccount(){
   if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
   state.spaceId = membership?.space_id || null; persist();
   if(state.spaceId){
+    const {count:memberCount,error:memberCountError}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
+    const members=memberCountError?1:(memberCount||1);
+    $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
     const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
     if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
     else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
