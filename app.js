@@ -356,6 +356,9 @@ async function refreshAccount(){
   const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
   if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
   state.spaceId = membership?.space_id || null; persist();
+  // До подключения пространства показываем только экран создания/входа.
+  $("spaceGate").hidden = Boolean(state.spaceId);
+  $("appShell").classList.toggle("space-onboarding", !state.spaceId);
   if(state.spaceId){
     const {count:memberCount,error:memberCountError}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
     const members=memberCountError?1:(memberCount||1);
