@@ -839,3 +839,24 @@ html,body{
 
 /* Make account switching discoverable on the waiting screen. */
 .waiting-switch-account{display:inline-flex;align-self:flex-start;margin-top:30px;padding:10px 0;color:var(--muted);text-decoration:underline;text-underline-offset:4px}
+
+
+/* Global tactile feedback: clear press, release and keyboard focus. */
+button,.attachment-button,.moment-photo-button,.settings-category,.nav-button{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  cursor:pointer;
+  transition:transform .12s ease,filter .12s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease;
+}
+button:active,.attachment-button:active,.moment-photo-button:active,.settings-category:active,.nav-button:active{
+  transform:scale(.965);
+  filter:brightness(1.18);
+}
+button:focus-visible,.attachment-button:focus-visible,.moment-photo-button:focus-visible{
+  outline:2px solid rgba(190,169,225,.78);
+  outline-offset:3px;
+}
+button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
+@media(prefers-reduced-motion:reduce){
+  button,.attachment-button,.moment-photo-button,.settings-category,.nav-button{transition:none}
+}
