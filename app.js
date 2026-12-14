@@ -366,7 +366,9 @@ async function refreshAccount(){
     setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
-    await loadRemoteData(); await loadProfiles(); subscribeRealtime(); await setupCallChannel();
+    await loadRemoteData(); await loadProfiles();
+    $("chatPartnerStatus").textContent=state.profiles.length>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
+    subscribeRealtime(); await setupCallChannel();
   } else {
     $("spaceInviteCodePanel").hidden = true;
     state.messages = [];
