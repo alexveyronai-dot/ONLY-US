@@ -549,3 +549,5 @@ html,body{background:var(--app-bg);color:var(--app-fg);font-size:calc(16px * var
 .chat-redesign-v1 .attachment-preview-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .chat-redesign-v1 .attachment-preview-actions button{min-height:36px;padding:8px 12px;border:1px solid var(--chat-stroke-strong);border-radius:11px;background:var(--chat-glass);color:var(--app-fg,var(--white));font-size:10px}
 .chat-redesign-v1 .attachment-preview-actions .attachment-preview-send{background:var(--app-fg,var(--white));color:var(--app-bg,var(--black));border-color:transparent;font-weight:700}
+
+.chat-redesign-v1 .record-dock button:disabled{opacity:.42;cursor:not-allowed}
