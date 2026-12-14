@@ -677,3 +677,59 @@ if(supabase){
   });
 }
 refreshAccount().catch(error=>setStatus("Ошибка подключения: "+error.message));
+
+
+// Local customization engine. Preferences never sync to the other participant.
+const CUSTOM_KEY="only-us-customization-v1";
+const defaultCustomization={theme:"midnight",fontScale:100,density:"standard",bubbles:"rounded",motion:true};
+function readCustomization(){
+  try{return {...defaultCustomization,...JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}")};}
+  catch{return {...defaultCustomization};}
+}
+let customization=readCustomization();
+function applyCustomization(){
+  const shell=$("appShell");
+  if(!shell)return;
+  shell.dataset.theme=customization.theme;
+  shell.dataset.density=customization.density;
+  shell.dataset.bubbles=customization.bubbles;
+  shell.dataset.motion=customization.motion?"on":"off";
+  shell.style.setProperty("--app-font-scale",String(customization.fontScale/100));
+  $("fontScale").value=String(customization.fontScale);
+  $("fontScaleValue").textContent=customization.fontScale+"%";
+  $("densitySetting").value=customization.density;
+  $("bubbleSetting").value=customization.bubbles;
+  $("motionSetting").checked=Boolean(customization.motion);
+  document.querySelectorAll(".theme-preset").forEach(button=>button.classList.toggle("active",button.dataset.theme===customization.theme));
+  const preview=$(".preview-message");
+  if(preview)preview.style.borderRadius=getComputedStyle(shell).getPropertyValue("--app-bubble-radius");
+}
+function saveCustomization(){
+  localStorage.setItem(CUSTOM_KEY,JSON.stringify(customization));
+  applyCustomization();
+}
+document.querySelectorAll(".theme-preset").forEach(button=>button.addEventListener("click",()=>{
+  customization.theme=button.dataset.theme;
+  saveCustomization();
+}));
+$("fontScale").addEventListener("input",event=>{
+  customization.fontScale=Number(event.target.value);
+  saveCustomization();
+});
+$("densitySetting").addEventListener("change",event=>{
+  customization.density=event.target.value;
+  saveCustomization();
+});
+$("bubbleSetting").addEventListener("change",event=>{
+  customization.bubbles=event.target.value;
+  saveCustomization();
+});
+$("motionSetting").addEventListener("change",event=>{
+  customization.motion=event.target.checked;
+  saveCustomization();
+});
+$("resetCustomization").addEventListener("click",()=>{
+  customization={...defaultCustomization};
+  saveCustomization();
+});
+applyCustomization();
