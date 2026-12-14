@@ -158,3 +158,30 @@ input:focus,textarea:focus{border-color:var(--white)}
 #view-us .account-panel #signedInAs{overflow-wrap:anywhere}
 #view-us .spaceInviteCodePanel{overflow-wrap:anywhere}
 @media(min-width:600px){#view-chat{min-height:calc(100dvh - 180px)}.messages{min-height:48vh}}
+
+/* Space gate: visible after login until a space is created or joined */
+.app-shell.space-onboarding{min-height:100dvh;padding:env(safe-area-inset-top) 22px calc(24px + env(safe-area-inset-bottom))}
+.app-shell.space-onboarding>.topbar,.app-shell.space-onboarding>#mainContent,.app-shell.space-onboarding>.bottom-nav{display:none!important}
+.space-gate{width:min(100%,520px);margin:0 auto;padding:clamp(28px,8vh,76px) 0 28px}
+.space-gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:48px;font-size:11px;letter-spacing:.24em;font-weight:850}
+.space-gate-brand img{width:38px;height:38px}
+.space-gate>.eyebrow{margin-bottom:12px}
+.space-gate h1{font-size:clamp(42px,11vw,64px);letter-spacing:-.07em}
+.space-gate-copy{max-width:390px;color:var(--muted);font-size:13px;line-height:1.65;margin:16px 0 30px}
+.space-gate-actions{border:1px solid var(--line);border-radius:18px;padding:16px}
+.space-gate-actions .auth-form{margin:0}
+.space-gate-actions .outline-button{width:100%;min-height:48px}
+.space-gate-actions input{width:100%;min-height:48px;background:transparent;border:1px solid var(--line);border-radius:11px;color:#fff;padding:12px 14px;outline:none;text-transform:uppercase;letter-spacing:.12em}
+.space-gate-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:var(--muted);font-size:9px;letter-spacing:.16em}
+.space-gate-divider:before,.space-gate-divider:after{content:"";height:1px;background:var(--line);flex:1}
+.space-gate-members{margin-top:34px}
+.space-gate-user{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.space-gate-avatar{width:42px;height:42px;flex:0 0 42px;border:1px solid #fff;border-radius:50%;display:grid;place-items:center;background:#fff;color:#000;font-weight:800}
+.space-gate-avatar.waiting{background:#000;color:#fff}
+.space-gate-user>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.space-gate-user strong{font-size:13px;overflow-wrap:anywhere}
+.space-gate-user small{font-size:10px;color:var(--muted);line-height:1.4}
+.space-gate-check,.space-gate-wait{margin-left:auto}
+.space-gate-wait{color:var(--muted);font-size:20px}
+.space-gate-account{margin:22px 0 4px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.space-gate>.text-button{padding:8px 0}
