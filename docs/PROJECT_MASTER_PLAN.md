@@ -167,7 +167,9 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The user paused UI-test expansion because the interface design is not yet settled. Do not add visual-screen Playwright tests or change the app UI until the screen architecture and design are agreed.
+The user clarified that the existing interface is fully open to redesign during the process. Existing layouts, controls and visual patterns are prototypes, not constraints. Preserve verified product behavior and backend contracts where useful, but redesign the interface and interaction patterns freely when the new design improves the product. Work in small reviewable iterations: design one screen, implement it on `project-control`, test its behavior, show it to the user, revise from feedback, then move to the next screen. Do not wait for every screen to be fully specified before beginning implementation. Do not alter `main` or production without explicit review.
+
+The first implementation candidate is the Chat screen. Its visual and interaction design must cover text messages, media attachments, voice recording/playback, video circles, reactions, composer behavior, audio/video call entry and active-call state. Existing media and call code is not assumed to dictate the UI. Before changing code, map current event handlers, DOM IDs, data contracts and limitations so that redesign does not silently remove existing functionality.
 
 A first architecture document has been created on `project-control`:
 - `docs/UI_ARCHITECTURE.md` — screen inventory, responsibilities, navigation rules, shared states, Soft Monochrome principles and the agreed design-first sequence.
@@ -180,10 +182,12 @@ Current design direction:
 - No interface code changes until the screen layouts and design system are agreed.
 
 Next work:
-1. Review and refine the screen architecture with the user.
-2. Design the shared app frame and navigation.
-3. Design each screen in sequence, then the settings center and customization workshop.
-4. Define the design system and mobile adaptations.
-5. Only after approval, implement the UI and expand Playwright coverage.
+1. Finalize the shared app frame and navigation as a reusable shell.
+2. Design and implement the Chat screen as the first full redesign iteration.
+3. Verify existing message, attachment, recording, reaction and call behaviors; identify missing backend/device capabilities separately from UI work.
+4. Show the result for review and iterate before moving to Moments.
+5. Continue screen-by-screen through Gallery, Us, profile and settings.
+6. Evolve the design system and customization controls alongside the screens, then verify responsive behavior on Android and iPhone.
+7. Expand Playwright coverage after each implemented screen has an agreed structure and meaningful behavior.
 
 Keep the existing three technical Playwright smoke tests unchanged. Keep all work on `project-control`; do not merge or deploy to `main` without explicit review.
