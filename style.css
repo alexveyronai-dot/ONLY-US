@@ -161,7 +161,7 @@ input:focus,textarea:focus{border-color:var(--white)}
 
 /* Space gate: visible after login until a space is created or joined */
 .app-shell.space-onboarding{min-height:100dvh;padding:env(safe-area-inset-top) 22px calc(24px + env(safe-area-inset-bottom))}
-.app-shell.space-onboarding>.topbar,.app-shell.space-onboarding>#mainContent,.app-shell.space-onboarding>.bottom-nav{display:none!important}
+.app-shell.space-onboarding>.topbar,.app-shell.space-onboarding>.space-home-status,.app-shell.space-onboarding>#mainContent,.app-shell.space-onboarding>.bottom-nav{display:none!important}
 .space-gate{width:min(100%,520px);margin:0 auto;padding:clamp(28px,8vh,76px) 0 28px}
 .space-gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:48px;font-size:11px;letter-spacing:.24em;font-weight:850}
 .space-gate-brand img{width:38px;height:38px}
