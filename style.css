@@ -185,3 +185,5 @@ input:focus,textarea:focus{border-color:var(--white)}
 .space-gate-wait{color:var(--muted);font-size:20px}
 .space-gate-account{margin:22px 0 4px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
 .space-gate>.text-button{padding:8px 0}
+
+.space-gate[hidden]{display:none!important}
