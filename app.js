@@ -523,65 +523,151 @@ $("messages").addEventListener("click",async event=>{
   if(result.error){setStatus("Не удалось поставить реакцию: "+result.error.message);button.disabled=false;return;}
   await loadRemoteData();
 });
-let recordingMode="audio",activeRecorder=null,recordingStream=null,recordingChunks=[],recordingTimer=null;
+let recordingMode="audio",activeRecorder=null,recordingStream=null,recordingChunks=[],recordingTimer=null,recordingStarting=false,recordingFailure=null;
+function stopRecordingStream(){
+  recordingStream?.getTracks().forEach(track=>{try{track.stop();}catch(error){console.warn("Media track cleanup failed",error);}});
+  recordingStream=null;
+}
+function resetRecordingControls(){
+  recordingStarting=false;
+  $("recordButton").disabled=Boolean(selectedAttachment);
+  $("recordModeToggle").disabled=Boolean(selectedAttachment);
+  $("recordButton").textContent="Записать";
+}
 $("recordModeToggle").addEventListener("click",()=>{
-  if(activeRecorder?.state==="recording")return;
+  if(recordingStarting||activeRecorder?.state==="recording"||selectedAttachment)return;
   recordingMode=recordingMode==="audio"?"video":"audio";
   $("recordModeToggle").textContent=recordingMode==="audio"?"🎙 Голосовое":"◉ Видеокружок";
 });
 $("recordButton").addEventListener("click",async()=>{
-  if(activeRecorder?.state==="recording"){activeRecorder.stop();return;}
+  if(recordingStarting)return;
+  if(activeRecorder?.state==="recording"){
+    try{activeRecorder.stop();}catch(error){setStatus("Не удалось остановить запись: "+error.message);}
+    return;
+  }
+  if(selectedAttachment)return;
   if(!supabase||!currentUser||!state.spaceId){setStatus("Сначала войди в аккаунт и подключись к общему пространству.");return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setStatus("Запись не поддерживается этим браузером. Обнови Chrome или Safari.");return;}
+  const mode=recordingMode;
+  recordingStarting=true;
+  $("recordButton").disabled=true;
+  $("recordModeToggle").disabled=true;
+  $("recordPreview").hidden=false;
+  $("recordPreview").textContent=mode==="video"?"Запрашиваю доступ к камере и микрофону…":"Запрашиваю доступ к микрофону…";
   try{
-    recordingStream=await navigator.mediaDevices.getUserMedia({audio:true,video:recordingMode==="video"?{facingMode:"user",width:{ideal:480},height:{ideal:480}}:false});
-    const candidates=recordingMode==="video"
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==="video"?{facingMode:"user",width:{ideal:480},height:{ideal:480}}:false});
+    recordingStream=stream;
+    const candidates=mode==="video"
       ?["video/webm;codecs=vp8,opus","video/webm","video/mp4"]
       :["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
     const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type))||"";
-    activeRecorder=new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
+    const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
+    activeRecorder=recorder;
     recordingChunks=[];
-    activeRecorder.ondataavailable=event=>{if(event.data?.size)recordingChunks.push(event.data);};
-    activeRecorder.onstop=async()=>{
+    recordingFailure=null;
+    recorder.ondataavailable=event=>{if(event.data?.size)recordingChunks.push(event.data);};
+    recorder.onerror=event=>{
+      recordingFailure=event.error||new Error("Ошибка записи медиа.");
       clearTimeout(recordingTimer);
-      const type=activeRecorder.mimeType||recordingChunks[0]?.type||(recordingMode==="video"?"video/webm":"audio/webm");
-      const ext=type.includes("mp4")?"mp4":type.includes("ogg")?"ogg":"webm";
-      const blob=new Blob(recordingChunks,{type});
-      recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;
-      activeRecorder=null;
-      if(!blob.size){setStatus("Запись пустая. Попробуй ещё раз.");$("recordButton").textContent="Записать";return;}
-      selectedAttachment=new File([blob],(recordingMode==="video"?"videocircle-":"voice-")+Date.now()+"."+ext,{type,lastModified:Date.now()});
-      $("attachmentPreview").hidden=false;
-      $("attachmentPreview").textContent=(recordingMode==="video"?"Видеокружок":"Голосовое")+" готово · "+(blob.size/1024/1024).toFixed(1)+" МБ · отправляю…";
-      $("messageForm").requestSubmit();
-      $("recordButton").textContent="Записать";
+      try{if(recorder.state!=="inactive")recorder.stop();}catch(error){console.warn("Recorder stop after error failed",error);}
+      setStatus("Во время записи произошла ошибка: "+recordingFailure.message);
     };
-    activeRecorder.start(250);
+    recorder.onstop=()=>{
+      clearTimeout(recordingTimer);
+      const type=recorder.mimeType||recordingChunks[0]?.type||(mode==="video"?"video/webm":"audio/webm");
+      const blob=new Blob(recordingChunks,{type});
+      stopRecordingStream();
+      if(activeRecorder===recorder)activeRecorder=null;
+      resetRecordingControls();
+      if(recordingFailure){recordingChunks=[];return;}
+      if(!blob.size){setStatus("Запись пустая. Проверь разрешения и попробуй ещё раз.");return;}
+      const ext=type.includes("mp4")?"mp4":type.includes("ogg")?"ogg":"webm";
+      selectedAttachment=new File([blob],(mode==="video"?"videocircle-":"voice-")+Date.now()+"."+ext,{type,lastModified:Date.now()});
+      renderAttachmentPreview(selectedAttachment,{recorded:true});
+      $("recordPreview").hidden=false;
+      $("recordPreview").textContent="Запись готова. Прослушай или просмотри её перед отправкой.";
+    };
+    recorder.start(250);
+    recordingStarting=false;
+    $("recordButton").disabled=false;
     $("recordButton").textContent="Остановить";
-    $("recordPreview").hidden=false;
-    $("recordPreview").textContent=recordingMode==="video"?"● Идёт запись видеокружка · максимум 60 секунд":"● Идёт запись голосового · максимум 120 секунд";
-    recordingTimer=setTimeout(()=>{if(activeRecorder?.state==="recording")activeRecorder.stop();},recordingMode==="video"?60000:120000);
+    $("recordPreview").textContent=mode==="video"?"● Идёт запись видеокружка · максимум 60 секунд":"● Идёт запись голосового · максимум 120 секунд";
+    recordingTimer=setTimeout(()=>{if(activeRecorder===recorder&&recorder.state==="recording")recorder.stop();},mode==="video"?60000:120000);
   }catch(error){
-    recordingStream?.getTracks().forEach(track=>track.stop());recordingStream=null;
-    setStatus("Не удалось включить камеру или микрофон: "+error.message);
+    clearTimeout(recordingTimer);
+    stopRecordingStream();
+    activeRecorder=null;
+    resetRecordingControls();
+    $("recordPreview").hidden=true;
+    setStatus("Не удалось включить камеру или микрофон: "+(error?.message||"доступ запрещён или устройство недоступно."));
   }
 });
-let selectedAttachment=null;
+let selectedAttachment=null,attachmentPreviewUrl=null;
+function clearAttachmentSelection(){
+  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
+  selectedAttachment=null;
+  $("recordButton").disabled=false;
+  $("recordModeToggle").disabled=false;
+  $("attachmentInput").value="";
+  $("attachmentPreview").replaceChildren();
+  $("attachmentPreview").hidden=true;
+}
+function renderAttachmentPreview(file,{recorded=false}={}){
+  const panel=$("attachmentPreview");
+  if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
+  panel.replaceChildren();
+  panel.hidden=false;
+  $("recordButton").disabled=true;
+  $("recordModeToggle").disabled=true;
+  const title=document.createElement("p");
+  title.className="attachment-preview-title";
+  title.textContent=(recorded?(recordingMode==="video"?"Видеокружок готов":"Голосовое готово"):"Прикреплён файл")+" · "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+  panel.append(title);
+  if(file.type.startsWith("audio/")||file.type.startsWith("video/")||file.type.startsWith("image/")){
+    attachmentPreviewUrl=URL.createObjectURL(file);
+    const media=document.createElement(file.type.startsWith("video/")?"video":file.type.startsWith("audio/")?"audio":"img");
+    media.className="attachment-preview-media";
+    media.src=attachmentPreviewUrl;
+    if(media instanceof HTMLMediaElement){media.controls=true;media.playsInline=true;}
+    if(media.tagName==="IMG")media.alt="Предпросмотр вложения";
+    panel.append(media);
+  }
+  const actions=document.createElement("div");
+  actions.className="attachment-preview-actions";
+  if(recorded){
+    const send=document.createElement("button");
+    send.type="button";send.className="attachment-preview-send";send.textContent="Отправить";
+    send.addEventListener("click",()=> $("messageForm").requestSubmit());
+    actions.append(send);
+    const retake=document.createElement("button");
+    retake.type="button";retake.textContent="Перезаписать";
+    retake.addEventListener("click",()=>{
+      clearAttachmentSelection();
+      $("recordPreview").hidden=true;
+      $("recordButton").click();
+    });
+    actions.append(retake);
+  }
+  const cancel=document.createElement("button");
+  cancel.type="button";cancel.textContent=recorded?"Удалить запись":"Убрать файл";
+  cancel.addEventListener("click",clearAttachmentSelection);
+  actions.append(cancel);
+  panel.append(actions);
+}
 $("attachmentInput").addEventListener("change",()=>{
   const file=$("attachmentInput").files?.[0]||null;
-  if(!file){selectedAttachment=null;$("attachmentPreview").hidden=true;return;}
+  if(!file){clearAttachmentSelection();return;}
   if(file.size>50*1024*1024){
     setStatus("Файл слишком большой. Максимум 50 МБ.");
-    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+    clearAttachmentSelection();return;
   }
   const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/x-wav","audio/aac"];
   if(!allowed.includes(file.type)){
     setStatus("Этот формат пока не поддерживается.");
-    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+    clearAttachmentSelection();return;
   }
   selectedAttachment=file;
-  $("attachmentPreview").hidden=false;
-  $("attachmentPreview").textContent="Прикреплено: "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
+  renderAttachmentPreview(file);
 });
 $("messageForm").addEventListener("submit",async event=>{
   event.preventDefault();
@@ -615,9 +701,7 @@ $("messageForm").addEventListener("submit",async event=>{
     persist();renderMessages();
   }
   $("messageInput").value="";
-  $("attachmentInput").value="";
-  selectedAttachment=null;
-  $("attachmentPreview").hidden=true;
+  clearAttachmentSelection();
   $("recordPreview").hidden=true;
 });
 let selectedMomentPhoto=null;
