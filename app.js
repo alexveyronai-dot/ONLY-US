@@ -552,6 +552,7 @@ $("recordButton").addEventListener("click",async()=>{
       if(!blob.size){setStatus("Запись пустая. Попробуй ещё раз.");$("recordButton").textContent="Записать";return;}
       selectedAttachment=new File([blob],(recordingMode==="video"?"videocircle-":"voice-")+Date.now()+"."+ext,{type,lastModified:Date.now()});
       renderAttachmentPreview(selectedAttachment,{recorded:true});
+      $("recordPreview").textContent="Запись готова. Прослушай или просмотри её перед отправкой.";
       $("recordButton").textContent="Записать";
     };
     activeRecorder.start(250);
@@ -622,7 +623,7 @@ $("attachmentInput").addEventListener("change",()=>{
   const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/x-wav","audio/aac"];
   if(!allowed.includes(file.type)){
     setStatus("Этот формат пока не поддерживается.");
-    $("attachmentInput").value="";selectedAttachment=null;$("attachmentPreview").hidden=true;return;
+    clearAttachmentSelection();return;
   }
   selectedAttachment=file;
   renderAttachmentPreview(file);
