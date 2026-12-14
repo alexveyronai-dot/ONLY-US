@@ -391,7 +391,18 @@ async function refreshAccount(){
   $("gateOwnName").textContent = currentUser.user_metadata?.full_name || currentUser.email || "Твой аккаунт";
   $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
   const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
-  if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
+  if(error) {
+    // Не оставляем вошедшего пользователя на пустом экране, если проверка membership временно упала.
+    state.spaceId = null;
+    persist();
+    $("spaceGate").hidden = false;
+    $("appShell").classList.add("space-onboarding");
+    $("spaceInviteCodePanel").hidden = true;
+    $("createSpaceForm").hidden = true;
+    $("joinSpaceForm").hidden = false;
+    setStatus("Не удалось проверить подключение к пространству: "+error.message+". Введи код приглашения ещё раз или обнови страницу.");
+    return;
+  }
   state.spaceId = membership?.space_id || null; persist();
   // До подключения пространства показываем только экран создания/входа.
   $("spaceGate").hidden = Boolean(state.spaceId);
@@ -525,10 +536,21 @@ $("createSpaceForm").addEventListener("submit",async event=>{
 $("joinSpaceForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const code=$("inviteCode").value.trim().toUpperCase();
-  if(!code){setStatus("Введи код приглашения.");return;}
-  const {data,error}=await supabase.rpc("join_our_space",{p_invite_code:code});
-  if(error){setStatus("Не удалось присоединиться: "+error.message);return;}
-  state.spaceId=data;persist();await refreshAccount();
+  if(!code){setStatus("Введи код приглашения.");$("inviteCode").focus();return;}
+  const button=$("joinSpaceForm").querySelector('button[type="submit"]');
+  button.disabled=true;
+  setStatus("Проверяем код и подключаем тебя к пространству…");
+  try{
+    const {data,error}=await supabase.rpc("join_our_space",{p_invite_code:code});
+    if(error)throw error;
+    if(!data)throw new Error("Сервер не вернул идентификатор пространства.");
+    state.spaceId=data;persist();
+    await refreshAccount();
+  }catch(error){
+    setStatus("Не удалось присоединиться: "+(error?.message||"ошибка подключения."));
+  }finally{
+    button.disabled=false;
+  }
 });
 $("signOutButton").addEventListener("click",async()=>{
   if(realtimeChannel) await supabase.removeChannel(realtimeChannel);
