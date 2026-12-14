@@ -565,6 +565,7 @@ async function signOutAndResetAccount(){
 }
 $("signOutButton").addEventListener("click",signOutAndResetAccount);
 $("switchAccountButton").addEventListener("click",signOutAndResetAccount);
+$("waitingSwitchAccountButton").addEventListener("click",signOutAndResetAccount);
 $("messages").addEventListener("click",async event=>{
   const button=event.target.closest(".reaction-button");
   if(!button) return;
