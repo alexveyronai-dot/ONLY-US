@@ -701,7 +701,7 @@ function applyCustomization(){
   $("bubbleSetting").value=customization.bubbles;
   $("motionSetting").checked=Boolean(customization.motion);
   document.querySelectorAll(".theme-preset").forEach(button=>button.classList.toggle("active",button.dataset.theme===customization.theme));
-  const preview=$(".preview-message");
+  const preview=document.querySelector(".preview-message");
   if(preview)preview.style.borderRadius=getComputedStyle(shell).getPropertyValue("--app-bubble-radius");
 }
 function saveCustomization(){
