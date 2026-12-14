@@ -339,6 +339,8 @@ async function refreshAccount(){
     if(realtimeChannel){ await supabase.removeChannel(realtimeChannel); realtimeChannel = null; }
     if(callChannel){ await supabase.removeChannel(callChannel); callChannel = null; callChannelReady=false; }
     await closeCall(false);
+    $("spaceGate").hidden = true;
+    $("appShell").classList.remove("space-onboarding");
     state.spaceId = null;
     state.messages = [];
     state.moments = [];
@@ -348,7 +350,9 @@ async function refreshAccount(){
     setStatus("Подключение к Supabase установлено. Войди или создай аккаунт.");
     return;
   }
-  $("signedInAs").textContent = "Вошли как: "+currentUser.email;\n  $("gateOwnName").textContent = currentUser.user_metadata?.full_name || currentUser.email || "Твой аккаунт";\n  $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
+  $("signedInAs").textContent = "Вошли как: "+currentUser.email;
+  $("gateOwnName").textContent = currentUser.user_metadata?.full_name || currentUser.email || "Твой аккаунт";
+  $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
   const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
   if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
   state.spaceId = membership?.space_id || null; persist();
@@ -367,7 +371,7 @@ async function refreshAccount(){
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
     await loadRemoteData(); await loadProfiles();
-    $("chatPartnerStatus").textContent=state.profiles.length>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
+    $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
     subscribeRealtime(); await setupCallChannel();
   } else {
     $("spaceInviteCodePanel").hidden = true;
