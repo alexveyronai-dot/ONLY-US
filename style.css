@@ -308,3 +308,11 @@ html,body{background:var(--app-bg);color:var(--app-fg);font-size:calc(16px * var
 .custom-group .custom-switch-row>span:first-child{display:grid;gap:4px}
 .custom-group .custom-switch-row small{line-height:1.45}
 @media(max-width:420px){.color-grid{grid-template-columns:1fr}}
+
+.custom-editor{display:grid;gap:10px;padding:15px;margin-top:12px;border:1px solid var(--app-line);border-radius:14px;background:var(--app-soft)}
+.custom-editor>label{display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.custom-editor select{width:100%;padding:11px;border:1px solid var(--app-line);border-radius:9px;background:var(--app-bg);color:var(--app-fg)}
+.custom-editor input[type="range"]{width:100%;accent-color:var(--app-fg)}
+.custom-editor-actions{display:grid;gap:8px}
+.custom-editor-actions .outline-button{font-size:12px}
+.app-shell[data-visual-editor="on"] [data-custom-target]{outline:1px dashed var(--app-fg);outline-offset:3px}
