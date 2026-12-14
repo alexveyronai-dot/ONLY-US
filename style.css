@@ -253,3 +253,14 @@ html,body{background:var(--app-bg);color:var(--app-fg);font-size:calc(16px * var
 .custom-preview>small{font-size:10px;color:var(--app-muted)}
 .custom-actions{padding-top:14px}
 .custom-actions .outline-button{width:100%;font-size:12px}
+
+.app-shell[data-theme="whiteout"] .message.mine{background:#000;color:#fff}
+.app-shell[data-theme="whiteout"] .message.theirs{background:#f5f5f5;color:#000;border-color:rgba(0,0,0,.18)}
+.app-shell[data-theme="whiteout"] .icon-button,.app-shell[data-theme="whiteout"] .send-button{background:#000;color:#fff;border-color:#000}
+.app-shell[data-theme="whiteout"] .attachment-button{border-color:#000;color:#000}
+.app-shell[data-theme="whiteout"] .outline-button{border-color:#000;color:#000}
+.app-shell[data-theme="whiteout"] .nav-button.active{color:#000}
+.app-shell[data-theme="whiteout"] .nav-button{color:rgba(0,0,0,.58)}
+.app-shell[data-theme="whiteout"] .chat-notice,.app-shell[data-theme="whiteout"] .settings-note,.app-shell[data-theme="whiteout"] .profile-card,.app-shell[data-theme="whiteout"] .account-panel,.app-shell[data-theme="whiteout"] .moment-card,.app-shell[data-theme="whiteout"] .customization-panel{border-color:var(--app-line)}
+.app-shell[data-theme="whiteout"] .composer input,.app-shell[data-theme="whiteout"] .moment-form input,.app-shell[data-theme="whiteout"] .moment-form textarea,.app-shell[data-theme="whiteout"] .profile-fields input{border-color:var(--app-line);color:#000}
+.app-shell[data-theme="whiteout"] .composer input::placeholder,.app-shell[data-theme="whiteout"] .moment-form input::placeholder,.app-shell[data-theme="whiteout"] .moment-form textarea::placeholder{color:var(--app-muted)}
