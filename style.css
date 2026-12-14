@@ -113,6 +113,12 @@ input:focus,textarea:focus{border-color:var(--white)}
 
 .resend-confirmation-button{width:100%;margin-top:10px}
 .resend-confirmation-button:disabled{opacity:.5;cursor:wait}
+.auth-gate [hidden]{display:none!important}
+.recovery-trigger{align-self:center;margin:3px 0 8px;padding:8px 12px;color:rgba(255,255,255,.82);font-size:13px}
+.auth-recovery-panel{width:100%;margin:10px 0 14px;padding:18px;border:1px solid rgba(255,255,255,.28);border-radius:16px;background:rgba(255,255,255,.045);text-align:left}
+.auth-recovery-panel h2{margin:4px 0 12px;font-size:22px;font-weight:600;letter-spacing:-.03em}
+.auth-recovery-panel .auth-form{margin:12px 0}
+.auth-recovery-panel .text-button{margin-top:6px;color:rgba(255,255,255,.72)}
 
 .auth-divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:rgba(255,255,255,.62);font-size:10px;letter-spacing:.18em}
 .auth-divider::before,.auth-divider::after{content:"";height:1px;background:rgba(255,255,255,.28);flex:1}
