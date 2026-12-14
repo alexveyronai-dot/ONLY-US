@@ -198,6 +198,7 @@ Keep the existing three technical Playwright smoke tests unchanged for now. Keep
 - `app.js`: adds a real review step for recorded voice/video: local audio/video preview, explicit send, retake and remove actions. Recording no longer auto-sends on stop. Pending attachments lock recording controls to prevent accidental replacement. Existing message/storage/realtime contracts remain in place.
 - Static DOM audit: all 101 unique IDs referenced through `$(...)` in `app.js` are present in `index.html` (no missing IDs).
 - Static source checks: `app.js` and `sw.js` parse successfully; all 101 unique app.js DOM IDs exist in index.html.
+- Playwright regression coverage added for redesigned chat DOM hooks and the recorded-media preview/send/retake/remove source contract. CI run `49242345203` was queued at the time of this update; its final result remains to be checked.
 - Not yet verified: rendered appearance in a real browser/device, actual microphone/camera capture and playback, end-to-end messaging/media, and WebRTC across two devices/networks.
 - PWA shell cache bumped to `only-us-shell-v21`.
 - Commits: HTML `cceb54027dac9e01c20b2c21ca30dc00b833bd12`; CSS `ca44128b862ca453d323983dc1391a5a71e83f24`; JS `33833e96cecbebfa5517acfdbfb0ed89fd2add49`; service worker `1a328cdf4ae98bba538e17c5f1986aea8a3f77ea`.
