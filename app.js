@@ -569,6 +569,8 @@ let selectedAttachment=null,attachmentPreviewUrl=null;
 function clearAttachmentSelection(){
   if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
   selectedAttachment=null;
+  $("recordButton").disabled=false;
+  $("recordModeToggle").disabled=false;
   $("attachmentInput").value="";
   $("attachmentPreview").replaceChildren();
   $("attachmentPreview").hidden=true;
@@ -578,6 +580,8 @@ function renderAttachmentPreview(file,{recorded=false}={}){
   if(attachmentPreviewUrl){URL.revokeObjectURL(attachmentPreviewUrl);attachmentPreviewUrl=null;}
   panel.replaceChildren();
   panel.hidden=false;
+  $("recordButton").disabled=true;
+  $("recordModeToggle").disabled=true;
   const title=document.createElement("p");
   title.className="attachment-preview-title";
   title.textContent=(recorded?(recordingMode==="video"?"Видеокружок готов":"Голосовое готово"):"Прикреплён файл")+" · "+file.name+" · "+(file.size/1024/1024).toFixed(1)+" МБ";
