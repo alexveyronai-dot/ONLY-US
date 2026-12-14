@@ -103,6 +103,9 @@ This is not the intended regular expression and was found to fail JavaScript par
 ### P1 — README is stale
 The current README claims GitHub Pages is not enabled and describes only an early subset of the app. It also describes RPC wrappers as SECURITY INVOKER, which conflicts with the live database audit. Rewrite it only after implementation facts and database definitions are reconciled.
 
+### P1 — Auth password protection
+Supabase Advisor currently reports leaked-password protection as disabled. Enable after reviewing the Auth settings and user experience.
+
 ### P1 — No automated quality gate
 The current GitHub Actions deployment success does not prove JavaScript syntax or application behavior. Add syntax checks and browser tests in a later stabilization task.
 
@@ -117,8 +120,10 @@ The current GitHub Actions deployment success does not prove JavaScript syntax o
 ### Phase 1 — Stabilize foundation
 - [x] Fix the service-worker syntax error on `project-control`; `node --check` passed and asset-path matching was verified for the GitHub Pages `/ONLY-US/` subpath. Browser registration, cache lifecycle and offline behavior still require live testing.
 - [ ] Add automated JavaScript syntax validation to CI.
-- [ ] Inspect live RPC function definitions, grants and ownership.
-- [ ] Reconcile `supabase_schema.sql` with the live database without destructive changes.
+- [x] Inspect live RPC function definitions, grants and ownership.
+- [x] Reconcile the public RPC wrapper security mode: production public wrappers now use `SECURITY INVOKER`, while the restricted implementations remain `SECURITY DEFINER` in `private`.
+- [x] Confirmed `anon` cannot execute either public RPC; `authenticated` can. Confirmed the Supabase security advisor no longer reports these two wrappers.
+- [ ] Review remaining live schema and grants against `supabase_schema.sql` without destructive changes.
 - [ ] Verify email auth, Google auth, session restore, sign-out and invite joining.
 - [ ] Verify second-member join using a separate account and device.
 
@@ -167,4 +172,4 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The service-worker syntax error has been corrected on `project-control` and passed a local Node syntax check plus path-matching checks. It has not been merged to `main` or deployed. Next: verify live browser registration, install/activate, cache refresh and offline fallback on Android/iPhone. Do not combine this with redesign, schema changes, or new features.
+The service-worker syntax error has been corrected on `project-control` and passed a JavaScript parse check plus path-matching checks. It has not been merged to `main` or deployed. Public RPC wrappers have also been corrected in the live Supabase database and verified as SECURITY INVOKER with anon denied and authenticated allowed. Next: verify live browser registration, install/activate, cache refresh and offline fallback on Android/iPhone. Then continue the read-only schema/grant comparison. Do not combine this with redesign or new features.
