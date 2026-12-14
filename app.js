@@ -16,6 +16,7 @@ const configured = Boolean(config.url && config.anonKey &&
   !config.url.includes("YOUR_") && !config.anonKey.includes("YOUR_"));
 let supabase = null;
 let currentUser = null;
+let authRefreshVersion = 0;
 let realtimeChannel = null;
 let callChannel = null,callChannelReady=false,callSignalQueue=Promise.resolve(),peerConnection=null,localCallStream=null,remoteCallStream=null;
 let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[],pendingLocalIce=[],callSignalReadyForIce=false;
@@ -360,6 +361,8 @@ $("declineCallButton").addEventListener("click",async()=>{await closeCall(true,"
 $("endCallButton").addEventListener("click",async()=>{await closeCall(true);setStatus("Звонок завершён.");});
 
 async function refreshAccount(){
+  const refreshVersion=++authRefreshVersion;
+  const isCurrentRefresh=()=>refreshVersion===authRefreshVersion;
   if(!configured || !supabase){
     setStatus("Supabase пока не подключён.");
     setAuthScreen(false);
@@ -367,6 +370,7 @@ async function refreshAccount(){
     return;
   }
   const {data:{session}} = await supabase.auth.getSession();
+  if(!isCurrentRefresh()) return;
   currentUser = session?.user || null;
   setAuthScreen(Boolean(currentUser));
   $("spacePanel").hidden = !currentUser;
@@ -391,6 +395,7 @@ async function refreshAccount(){
   $("gateOwnName").textContent = currentUser.user_metadata?.full_name || currentUser.email || "Твой аккаунт";
   $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
   const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
+  if(!isCurrentRefresh()) return;
   if(error) {
     // Не оставляем вошедшего пользователя на пустом экране, если проверка membership временно упала.
     state.spaceId = null;
@@ -409,10 +414,12 @@ async function refreshAccount(){
   $("appShell").classList.toggle("space-onboarding", !state.spaceId);
   if(state.spaceId){
     const {count:memberCount,error:memberCountError}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
+    if(!isCurrentRefresh()) return;
     const members=memberCountError?1:(memberCount||1);
     $("appShell").classList.toggle("space-waiting",members<2);
     $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока одна здесь · ждём второго участника";
     const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
+    if(!isCurrentRefresh()) return;
     if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
     else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
     $("spaceHomeEyebrow").textContent = members<2?"ONLY US · ОЖИДАНИЕ":"ONLY US · ВАШЕ ПРОСТРАНСТВО";
@@ -426,9 +433,15 @@ async function refreshAccount(){
     setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
-    await loadRemoteData(); await loadProfiles();
+    await loadRemoteData();
+    if(!isCurrentRefresh()) return;
+    await loadProfiles();
+    if(!isCurrentRefresh()) return;
     $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
-    subscribeRealtime(); await setupCallChannel();
+    subscribeRealtime();
+    if(!isCurrentRefresh()) return;
+    await setupCallChannel();
+    if(!isCurrentRefresh()) return;
   } else {
     $("spaceInviteCodePanel").hidden = true;
     state.messages = [];
@@ -553,12 +566,18 @@ $("joinSpaceForm").addEventListener("submit",async event=>{
   }
 });
 async function signOutAndResetAccount(){
+  ++authRefreshVersion;
   if(realtimeChannel){await supabase.removeChannel(realtimeChannel);realtimeChannel=null;}
   await closeCall(false);
   if(callChannel){await supabase.removeChannel(callChannel);callChannel=null;}
   callChannelReady=false;
   const {error}=await supabase.auth.signOut();
   if(error){setStatus("Не удалось выйти из аккаунта: "+error.message);return;}
+  currentUser=null;
+  setAuthScreen(false);
+  $("spacePanel").hidden=true;
+  $("spaceHomeStatus").hidden=true;
+  $("spaceGate").hidden=true;
   state.spaceId=null;state.messages=[];state.moments=[];state.profiles=[];persist();
   $("appShell").classList.remove("space-waiting","space-onboarding");
   renderMessages();renderMoments();await refreshAccount();
