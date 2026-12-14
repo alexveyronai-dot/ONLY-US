@@ -72,3 +72,28 @@ test("registers the service worker with the expected subpath scope", async ({ pa
   expect(registration.controller).toBeTruthy();
   expect(await context.serviceWorkers()).toHaveLength(1);
 });
+
+
+test("chat screen exposes the redesigned recording and attachment surfaces", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("#view-chat")).toHaveClass(/chat-redesign-v1/);
+  await expect(page.locator("#recordModeToggle")).toHaveAccessibleName(/Переключить тип записи/);
+  await expect(page.locator("#recordButton")).toHaveAccessibleName(/Начать или остановить запись/);
+  await expect(page.locator("#attachmentPreview")).toBeAttached();
+  await expect(page.locator("#messageForm")).toHaveClass(/chat-composer/);
+  await expect(page.locator("#audioCallButton")).toBeAttached();
+  await expect(page.locator("#videoCallButton")).toBeAttached();
+});
+
+test("recording flow keeps an explicit preview, send, retake and remove step", async ({ page, request }) => {
+  const response = await request.get("./app.js");
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+
+  expect(source).toContain('renderAttachmentPreview(selectedAttachment,{recorded:true})');
+  expect(source).toContain('send.textContent="Отправить"');
+  expect(source).toContain('retake.textContent="Перезаписать"');
+  expect(source).toContain('cancel.textContent=recorded?"Удалить запись":"Убрать файл"');
+  expect(source).not.toContain('· отправляю…');
+  expect(source).not.toContain('$("messageForm").requestSubmit();\n      $("recordButton").textContent="Записать";');
+});
