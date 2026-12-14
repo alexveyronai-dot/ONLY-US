@@ -119,7 +119,7 @@ The current GitHub Actions deployment success does not prove JavaScript syntax o
 
 ### Phase 1 — Stabilize foundation
 - [x] Fix the service-worker syntax error on `project-control`; `node --check` passed and asset-path matching was verified for the GitHub Pages `/ONLY-US/` subpath. Browser registration, cache lifecycle and offline behavior still require live testing.
-- [ ] Add automated JavaScript syntax validation to CI.
+- [x] Add automated JavaScript syntax validation to CI for `config.js`, the `app.js` ES module, and `sw.js`; validation runs on pull requests and gates production deployment. The three current files also passed a direct JavaScript parser check. The workflow itself still needs its first CI run.
 - [x] Inspect live RPC function definitions, grants and ownership.
 - [x] Reconcile the public RPC wrapper security mode: production public wrappers now use `SECURITY INVOKER`, while the restricted implementations remain `SECURITY DEFINER` in `private`.
 - [x] Confirmed `anon` cannot execute either public RPC; `authenticated` can. Confirmed the Supabase security advisor no longer reports these two wrappers.
