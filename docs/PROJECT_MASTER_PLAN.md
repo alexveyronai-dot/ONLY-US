@@ -104,7 +104,7 @@ This is not the intended regular expression and was found to fail JavaScript par
 The current README claims GitHub Pages is not enabled and describes only an early subset of the app. It also describes RPC wrappers as SECURITY INVOKER, which conflicts with the live database audit. Rewrite it only after implementation facts and database definitions are reconciled.
 
 ### P1 — Auth password protection
-Supabase Advisor currently reports leaked-password protection as disabled. Enable after reviewing the Auth settings and user experience.
+Supabase Advisor currently reports leaked-password protection as disabled. This is the remaining security warning from the current Advisor check. Review Auth settings and enable it after considering the effect on password creation/reset.
 
 ### P1 — No automated quality gate
 The current GitHub Actions deployment success does not prove JavaScript syntax or application behavior. Add syntax checks and browser tests in a later stabilization task.
@@ -123,7 +123,8 @@ The current GitHub Actions deployment success does not prove JavaScript syntax o
 - [x] Inspect live RPC function definitions, grants and ownership.
 - [x] Reconcile the public RPC wrapper security mode: production public wrappers now use `SECURITY INVOKER`, while the restricted implementations remain `SECURITY DEFINER` in `private`.
 - [x] Confirmed `anon` cannot execute either public RPC; `authenticated` can. Confirmed the Supabase security advisor no longer reports these two wrappers.
-- [ ] Review remaining live schema and grants against `supabase_schema.sql` without destructive changes.
+- [x] Review all seven public tables, RLS flags, policies, Storage bucket settings and application grants against `supabase_schema.sql` (read-only audit). The expected tables and policies are present; all seven public tables have RLS enabled, and `only-us-media` is private with the expected 50 MB limit and MIME allowlist.
+- [ ] Review remaining function/schema exposure settings and run an authenticated end-to-end RPC check from the app.
 - [ ] Verify email auth, Google auth, session restore, sign-out and invite joining.
 - [ ] Verify second-member join using a separate account and device.
 
@@ -172,4 +173,4 @@ A task is complete only when:
 
 ## 9. Immediate next task
 
-The service-worker syntax error has been corrected on `project-control` and passed a JavaScript parse check plus path-matching checks. It has not been merged to `main` or deployed. Public RPC wrappers have also been corrected in the live Supabase database and verified as SECURITY INVOKER with anon denied and authenticated allowed. Next: verify live browser registration, install/activate, cache refresh and offline fallback on Android/iPhone. Then continue the read-only schema/grant comparison. Do not combine this with redesign or new features.
+The service-worker syntax error has been corrected on `project-control` and passed a JavaScript parse check plus path-matching checks. It has not been merged to `main` or deployed. Public RPC wrappers have been corrected in the live Supabase database and verified as SECURITY INVOKER with anon denied and authenticated allowed. The read-only comparison also confirmed all seven public tables have RLS enabled, the expected policies are present, and the media bucket remains private with its 50 MB limit. Remaining: verify browser registration/cache/offline behavior on Android/iPhone and run an authenticated RPC check from the app. Do not combine this with redesign or new features.
