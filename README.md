@@ -51,6 +51,8 @@ Public tables use Row Level Security. The media bucket `only-us-media` is privat
 - Never commit service-role keys, secret keys, passwords, access tokens, or private conversation data.
 - Treat production database changes as sensitive. Inspect first, use migrations, and verify after changes.
 - A successful deployment is not proof that the application works. Run syntax checks and functional tests.
+- Browser smoke tests use Playwright (`npm install`, `npx playwright install chromium`, `npm run test:e2e`). The CI workflow installs Chromium and runs these tests before deployment.
+- The initial browser suite checks the signed-out gate, core asset loading, and Service Worker registration under the GitHub Pages `/ONLY-US/` path. It mocks Supabase and does not test real authentication or backend behavior.
 
 ## Project status
 
