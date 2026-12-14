@@ -1,0 +1,170 @@
+# ONLY US — Project Master Plan
+
+Last reviewed: 2026-12-14
+Repository: https://github.com/alexveyronai-dot/ONLY-US
+Production branch: `main`
+Planning branch: `project-control`
+Production URL: https://alexveyronai-dot.github.io/ONLY-US/
+Supabase project: `cwytgjfdnehsvsofevtx`
+
+## 1. Product definition
+
+ONLY US is a private, two-person shared space designed for Android and iPhone. The initial visual language is restrained black and white, with optional transparency and user-controlled customization. The application is intended to include private messaging, shared moments and media, profiles, calls, and a unified settings/customization center.
+
+Core principles:
+- Private by default; space membership is limited to two people.
+- Personal appearance preferences remain per-user; shared-space data is shared.
+- Do not present unfinished features as working controls.
+- Preserve working behavior; make one scoped change at a time.
+- Design and agree on behavior before implementation.
+- A code change is not considered complete until it is tested on real devices or with an appropriate automated test.
+- Never commit secrets, service-role keys, private tokens, or personal conversation content.
+
+## 2. Source of truth and environments
+
+- GitHub is the source of truth for application code and project documentation.
+- `main` is the production branch and is deployed through GitHub Pages.
+- Work on a separate branch, then review before merging to `main`.
+- Supabase project `cwytgjfdnehsvsofevtx` is the currently connected backend. Treat it as production data: inspect before changing; do not run destructive migrations casually.
+- PostHog is intended for product analytics and error visibility after its project and SDK are configured.
+- Do not let multiple agents edit the same branch or production database simultaneously.
+- Public frontend configuration may contain only the Supabase publishable/anon key. Never expose service-role or secret keys.
+
+## 3. Current repository map
+
+Known application files:
+- `index.html` — application structure, auth gate, space onboarding, views, settings and controls.
+- `style.css` — responsive layout, monochrome design system, customization variables and component styles.
+- `app.js` — Supabase client integration and primary application behavior.
+- `config.js` — public client configuration; verify contents before editing and never put secrets here.
+- `manifest.webmanifest`, `sw.js` — PWA metadata and service worker.
+- `cat.svg` — ONLY US cat mark.
+- `supabase_schema.sql` — intended database schema and policies.
+- `README.md` — currently stale and must be reconciled with the actual implementation.
+
+The main JavaScript is currently concentrated in one large `app.js`; modularization is a future engineering task, not part of the immediate stabilization fix.
+
+## 4. Current implementation status
+
+Status reflects the code/database audit on 2026-12-14. “Implemented” means code exists, not that end-to-end behavior has been proven.
+
+| Area | Current status | Evidence / remaining verification |
+|---|---|---|
+| Email/password auth | Implemented, partially verified | Earlier signup email rate limits and stale localhost confirmation links were observed. |
+| Google OAuth | User-confirmed working | Verify redirect and session persistence during regression testing. |
+| Create space | Implemented and database-confirmed | One space exists; creator is its only member. |
+| Join by invite code | Implemented, not end-to-end verified | Must test from a second independent account/device. |
+| Profiles | Implemented | Cross-user visibility and profile updates need testing. |
+| Chat/realtime | Code implemented | Database currently has zero messages; send/receive flow needs testing. |
+| Attachments | Code implemented | Private bucket and policies exist; upload/download needs testing. |
+| Moments | Implemented partially | Four moment records and four media objects were observed. |
+| Reactions | Code and table implemented | No reaction records observed; test required. |
+| Voice messages/video circles | Code implemented | MediaRecorder behavior needs real-device testing. |
+| Audio/video calls | WebRTC code implemented | Uses STUN only; no TURN configured; two-device calls not verified. |
+| Push/background incoming calls | Not implemented | Future phase. |
+| Gallery as a separate view | Not implemented | Future phase. |
+| Games/quizzes | Not implemented | Future phase. |
+| Customization | First version implemented | Local customization exists; full visual editor and shared/personal settings separation remain incomplete. |
+| Privacy/notifications/security settings | Informational placeholders | Must not be represented as functional settings yet. |
+| PWA/offline shell | Broken by service-worker syntax error | Fix and verify registration/cache lifecycle. |
+
+## 5. Backend snapshot from audit
+
+Observed on 2026-12-14:
+- Auth users: 2.
+- Spaces: 1.
+- Space members: 1.
+- Space profiles: 1.
+- Moments: 4.
+- Messages: 0.
+- Message reactions: 0.
+- Call signals: 0.
+- Private Storage bucket: `only-us-media`, 50 MB limit, MIME restrictions configured.
+- RLS enabled on all public tables checked during audit.
+- Public RPC execute permissions: authenticated allowed; anon denied.
+- Current space ID: `43f04c5e-532e-424e-9ab6-913d5b85dacc`.
+- Invite code exists, but do not place invite codes or personal identifiers in public documentation.
+- Only one member is currently in the space. Two auth accounts do not mean two joined members.
+
+Schema drift requiring investigation:
+- The repository SQL defines public RPC wrappers as `SECURITY INVOKER`.
+- The live database audit observed the public functions as `SECURITY DEFINER`.
+- Do not change either side until the live definitions, ownership, grants, and execution behavior have been inspected and reconciled.
+
+## 6. Known defects and documentation drift
+
+### P0 — Service worker syntax error
+The current `sw.js` shell-path regular expression contains doubled escaping:
+```js
+/\\\\/(index\\\\.html|style\\\\.css|app\\\\.js|config\\\\.js|manifest\\\\.webmanifest|cat\\\\.svg|sw\\\\.js)$/
+```
+This is not the intended regular expression and was found to fail JavaScript parsing in the prior audit. The registration code currently suppresses the error, hiding the failure. Fix only after reproducing the parse error, then test registration, install, activate, cache refresh, offline fallback, and cache version bump.
+
+### P1 — README is stale
+The current README claims GitHub Pages is not enabled and describes only an early subset of the app. It also describes RPC wrappers as SECURITY INVOKER, which conflicts with the live database audit. Rewrite it only after implementation facts and database definitions are reconciled.
+
+### P1 — No automated quality gate
+The current GitHub Actions deployment success does not prove JavaScript syntax or application behavior. Add syntax checks and browser tests in a later stabilization task.
+
+## 7. Roadmap and task statuses
+
+### Phase 0 — Project control
+- [x] Complete read-only baseline audit.
+- [x] Record master plan and current status.
+- [ ] Maintain a task log and decision log as work proceeds.
+- [ ] Reconcile stale README and setup instructions after backend verification.
+
+### Phase 1 — Stabilize foundation
+- [ ] Fix and test the service-worker syntax error.
+- [ ] Add automated JavaScript syntax validation to CI.
+- [ ] Inspect live RPC function definitions, grants and ownership.
+- [ ] Reconcile `supabase_schema.sql` with the live database without destructive changes.
+- [ ] Verify email auth, Google auth, session restore, sign-out and invite joining.
+- [ ] Verify second-member join using a separate account and device.
+
+### Phase 2 — Messaging
+- [ ] Test realtime text messaging in both directions.
+- [ ] Test image/video/audio upload, signed access and RLS boundaries.
+- [ ] Test reactions and message history.
+- [ ] Add pagination rather than relying on fixed recent-item limits.
+- [ ] Add failure, retry, loading and empty states.
+
+### Phase 3 — Shared space
+- [ ] Verify profiles and membership display.
+- [ ] Build a dedicated shared gallery.
+- [ ] Complete Moments and shared media behavior.
+- [ ] Separate personal preferences from shared-space settings.
+
+### Phase 4 — Calls and notifications
+- [ ] Test voice/video circles on Android and iPhone.
+- [ ] Configure a TURN provider securely; do not hardcode credentials.
+- [ ] Test calls across different networks and NAT conditions.
+- [ ] Design push notifications and incoming-call behavior.
+
+### Phase 5 — Design, settings and customization
+- [ ] Build a unified settings center.
+- [ ] Implement real privacy, notification, storage and security settings before exposing controls.
+- [ ] Evolve customization into a coherent engine with per-user and shared settings.
+- [ ] Add visual editing, preview, undo and reset behavior.
+
+### Phase 6 — Release quality
+- [ ] Cross-device testing on Android and iPhone.
+- [ ] Accessibility, performance, offline and recovery testing.
+- [ ] Monitoring and analytics review.
+- [ ] Release checklist and current user documentation.
+
+## 8. Definition of done
+
+A task is complete only when:
+1. Scope and acceptance criteria were agreed before implementation.
+2. Changes are isolated to the relevant branch and files.
+3. Syntax/build checks pass.
+4. Relevant functional tests pass.
+5. Security and RLS implications are reviewed where applicable.
+6. Production behavior is verified when the task affects the live app.
+7. The task status and any remaining limitations are recorded here.
+8. No unrelated feature work was bundled into the change.
+
+## 9. Immediate next task
+
+Work only on Phase 1, task 1: reproduce and correct the service-worker syntax error on a dedicated branch. Do not combine it with redesign, schema changes, or new features.
