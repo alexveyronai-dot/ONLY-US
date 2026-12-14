@@ -1,4 +1,5 @@
 name: Deploy ONLY US
+# Fresh deployment run avoids reusing artifacts from a retried job.
 
 on:
   push:
