@@ -36,6 +36,27 @@
     </div>
   </section>
   <div class="app-shell" id="appShell" hidden>
+  <section class="space-gate" id="spaceGate" hidden aria-labelledby="spaceGateTitle">
+    <div class="space-gate-brand"><img src="./cat.svg" alt=""><span>ONLY US</span></div>
+    <p class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО ДЛЯ ДВОИХ</p>
+    <h1 id="spaceGateTitle">Сначала — мы.</h1>
+    <p class="space-gate-copy">Создай наше пространство или присоединись к уже созданному. После этого откроются чат, моменты и наши профили.</p>
+    <div class="space-gate-actions">
+      <form id="createSpaceForm" class="auth-form"><button class="outline-button" type="submit">Создать пространство</button></form>
+      <div class="space-gate-divider"><span>ИЛИ ВВЕДИ КОД</span></div>
+      <form id="joinSpaceForm" class="auth-form">
+        <input id="inviteCode" type="text" maxlength="20" autocomplete="off" placeholder="КОД ПРИГЛАШЕНИЯ" aria-label="Код приглашения" required>
+        <button class="outline-button" type="submit">Присоединиться</button>
+      </form>
+    </div>
+    <div class="space-gate-members">
+      <p class="eyebrow">УЧАСТНИКИ ПРОСТРАНСТВА</p>
+      <div class="space-gate-user"><span class="space-gate-avatar" id="gateOwnAvatar">Я</span><span><strong id="gateOwnName">Твой аккаунт</strong><small>Ты · владелец аккаунта</small></span></div>
+      <div class="space-gate-user"><span class="space-gate-avatar waiting">♡</span><span><strong>Второй участник</strong><small>Появится после подключения по коду</small></span><span class="space-gate-wait">·</span></div>
+    </div>
+    <p class="space-gate-account" id="signedInAs"></p>
+    <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
+  </section>
     <header class="topbar">
       <a class="brand" href="#chat" aria-label="ONLY US">
         <img src="./cat.svg" alt="" class="brand-cat">
@@ -123,13 +144,11 @@
           <p class="eyebrow">АККАУНТ</p>
           <p id="appConnectionStatus">Аккаунт подключён.</p>
           <div id="spacePanel" hidden>
-            <p id="signedInAs"></p>
             <div id="spaceInviteCodePanel" class="settings-note" hidden>
               <p class="eyebrow">КОД ПРИГЛАШЕНИЯ</p>
               <p id="spaceInviteCodeValue" aria-live="polite"></p>
               <p>Отправь этот код второму участнику, чтобы он присоединился к вашему пространству.</p>
             </div>
-            <button class="text-button" id="signOutButton" type="button">Выйти из аккаунта</button>
           </div>
         </section>
         <div class="profile-card">
