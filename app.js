@@ -346,12 +346,16 @@ async function refreshAccount(){
   if(error) { setStatus("Аккаунт подключён, но не удалось проверить пространство: "+error.message); return; }
   state.spaceId = membership?.space_id || null; persist();
   if(state.spaceId){
+    const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
+    if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
+    else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
     $("chatNotice").textContent = "Общее пространство подключено. Новые сообщения синхронизируются между участниками.";
-    setStatus("Общее пространство подключено. Сообщения и моменты синхронизируются.");
+    setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
     await loadRemoteData(); await loadProfiles(); subscribeRealtime(); await setupCallChannel();
   } else {
+    $("spaceInviteCodePanel").hidden = true;
     state.messages = [];
     state.moments = [];
     state.profiles = [];
@@ -441,11 +445,15 @@ $("resendConfirmationButton").addEventListener("click",async()=>{
 });
 $("createSpaceForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  const {data,error}=await supabase.rpc("create_our_space");
-  if(error){setStatus("Не удалось создать пространство: "+error.message);return;}
-  state.spaceId=data;persist();await refreshAccount();
-  const {data:space}=await supabase.from("spaces").select("invite_code").eq("id",data).single();
-  if(space?.invite_code){setStatus("Пространство создано. Код для второго участника: "+space.invite_code);}
+  const button=$("createSpaceForm").querySelector('button[type="submit"]');
+  button.disabled=true;setStatus("Создаём ваше пространство…");
+  try{
+    const {data,error}=await supabase.rpc("create_our_space");
+    if(error)throw error;
+    state.spaceId=data;persist();await refreshAccount();
+    setStatus("Пространство создано. Код приглашения показан в блоке аккаунта.");
+  }catch(error){setStatus("Не удалось создать пространство: "+(error?.message||"ошибка подключения."));}
+  finally{button.disabled=false;}
 });
 $("joinSpaceForm").addEventListener("submit",async event=>{
   event.preventDefault();
