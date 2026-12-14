@@ -327,6 +327,7 @@ async function refreshAccount(){
   currentUser = session?.user || null;
   setAuthScreen(Boolean(currentUser));
   $("spacePanel").hidden = !currentUser;
+  $("spaceHomeStatus").hidden = !currentUser;
   $("setupHint").textContent = currentUser ? "Аккаунт подключён. Создай пространство или введи код приглашения второго участника." : "Можно создать аккаунт по электронной почте. Если включено подтверждение почты, сначала подтверди адрес из письма.";
   if(!currentUser){
     if(realtimeChannel){ await supabase.removeChannel(realtimeChannel); realtimeChannel = null; }
@@ -349,6 +350,9 @@ async function refreshAccount(){
     const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
     if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
     else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
+    $("spaceHomeEyebrow").textContent = "ONLY US · ПОДКЛЮЧЕНО";
+    $("spaceHomeTitle").textContent = "Ты уже в нашем пространстве";
+    $("spaceHomeDetail").textContent = "Код приглашения для второго участника: "+($("spaceInviteCodeValue").textContent||"загружается…");
     $("chatNotice").textContent = "Общее пространство подключено. Новые сообщения синхронизируются между участниками.";
     setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
@@ -360,6 +364,9 @@ async function refreshAccount(){
     state.moments = [];
     state.profiles = [];
     persist(); renderMessages(); renderMoments(); renderNames();
+    $("spaceHomeEyebrow").textContent = "ONLY US · АККАУНТ ПОДКЛЮЧЁН";
+    $("spaceHomeTitle").textContent = "Пространство ещё не подключено";
+    $("spaceHomeDetail").textContent = "Создай новое пространство или введи код приглашения, чтобы присоединиться.";
     $("chatNotice").textContent = "Создай пространство или введи код приглашения второго участника, чтобы начать общую переписку.";
     setStatus("Аккаунт готов. Создай пространство или введи код приглашения.");
     $("createSpaceForm").hidden = false;
