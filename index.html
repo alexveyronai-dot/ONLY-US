@@ -168,6 +168,46 @@
             <p class="partner-status" id="statusTwo">Пока не заполнила профиль</p>
           </div>
         </div>
+
+        <section class="customization-panel" id="customizationPanel">
+          <div class="customization-heading">
+            <p class="eyebrow">ТВОЁ ПРОСТРАНСТВО · ТВОИ ПРАВИЛА</p>
+            <h2>Мастерская.</h2>
+            <p>Настрой ONLY US под себя. Эти изменения видны только тебе.</p>
+          </div>
+          <div class="custom-group">
+            <div class="custom-group-title"><strong>Внешний вид</strong><span>Пресеты</span></div>
+            <div class="theme-presets" role="group" aria-label="Готовые темы">
+              <button class="theme-preset active" type="button" data-theme="midnight"><i class="swatch swatch-midnight"></i><span>Midnight</span></button>
+              <button class="theme-preset" type="button" data-theme="whiteout"><i class="swatch swatch-whiteout"></i><span>Whiteout</span></button>
+              <button class="theme-preset" type="button" data-theme="contrast"><i class="swatch swatch-contrast"></i><span>Contrast</span></button>
+            </div>
+          </div>
+          <div class="custom-group">
+            <label for="fontScale"><strong>Размер текста</strong><output id="fontScaleValue">100%</output></label>
+            <input id="fontScale" type="range" min="85" max="125" step="5" value="100">
+          </div>
+          <div class="custom-group">
+            <label for="densitySetting"><strong>Плотность интерфейса</strong></label>
+            <select id="densitySetting"><option value="comfortable">Свободная</option><option value="standard" selected>Стандартная</option><option value="compact">Компактная</option></select>
+          </div>
+          <div class="custom-group">
+            <label for="bubbleSetting"><strong>Форма сообщений</strong></label>
+            <select id="bubbleSetting"><option value="soft">Мягкая</option><option value="rounded" selected>Округлая</option><option value="sharp">Строгая</option></select>
+          </div>
+          <div class="custom-group custom-switch-row">
+            <span><strong>Плавные анимации</strong><small>Переходы и появление элементов</small></span>
+            <label class="switch-control"><input id="motionSetting" type="checkbox" checked><span></span></label>
+          </div>
+          <div class="custom-preview" aria-live="polite">
+            <span class="eyebrow">ПРЕДПРОСМОТР</span>
+            <div class="preview-message">Вот так будет выглядеть сообщение.</div>
+            <small>Предпросмотр твоего оформления</small>
+          </div>
+          <div class="custom-actions">
+            <button class="outline-button" id="resetCustomization" type="button">Сбросить оформление</button>
+          </div>
+        </section>
         <button class="outline-button full-width" id="saveProfiles" type="button">Сохранить мой профиль</button>
         <div class="settings-note">
           <p class="eyebrow">ОБЩИЙ ПРОФИЛЬ</p>
