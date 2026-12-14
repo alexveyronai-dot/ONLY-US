@@ -690,7 +690,7 @@ const CUSTOM_KEY="only-us-customization-v2";
 const defaultCustomization={
   theme:"midnight",fontScale:100,density:"standard",bubbles:"rounded",motion:true,
   bg:"#000000",fg:"#ffffff",line:"#555555",mine:"#ffffff",theirs:"#242424",bubbleText:"#000000",
-  fontFamily:"system",width:760,radius:16,buttonShape:"round",wallpaper:"plain",showTopbar:true,showNav:true,visualEditor:false,elementStyles:{}
+  fontFamily:"system",width:760,radius:16,buttonShape:"round",wallpaper:"plain",detailOpacity:68,showTopbar:true,showNav:true,visualEditor:false,elementStyles:{}
 };
 function readCustomization(){
   try{return {...defaultCustomization,...JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}")};}
@@ -716,12 +716,14 @@ function applyCustomization(){
   shell.style.setProperty("--app-mine",customization.mine);
   shell.style.setProperty("--app-theirs",customization.theirs);
   shell.style.setProperty("--app-bubble-text",customization.bubbleText);
+  shell.style.setProperty("--app-detail-opacity",String((customization.detailOpacity??68)/100));
   shell.style.setProperty("--app-width",customization.width+"px");
   shell.style.setProperty("--app-bubble-radius",customization.radius+"px");
   const fonts={system:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',inter:'Inter,system-ui,sans-serif',serif:'Georgia,"Times New Roman",serif',mono:'ui-monospace,SFMono-Regular,Consolas,monospace'};
   shell.style.setProperty("--app-font-family",fonts[customization.fontFamily]||fonts.system);
   $("fontScale").value=String(customization.fontScale);
   $("fontScaleValue").textContent=customization.fontScale+"%";
+  $("detailOpacitySetting").value=String(customization.detailOpacity??68);$("detailOpacityValue").textContent=(customization.detailOpacity??68)+"%";
   $("densitySetting").value=customization.density;
   $("bubbleSetting").value=customization.bubbles;
   $("motionSetting").checked=Boolean(customization.motion);
@@ -762,6 +764,7 @@ document.querySelectorAll(".theme-preset").forEach(button=>button.addEventListen
   saveCustomization();
 }));
 bindCustom("fontScale","fontScale",Number,"input");
+bindCustom("detailOpacitySetting","detailOpacity",Number,"input");
 bindCustom("densitySetting","density");
 bindCustom("bubbleSetting","bubbles");
 bindCustom("motionSetting","motion",Boolean);
