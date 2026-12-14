@@ -171,6 +171,7 @@ The user paused UI-test expansion because the interface design is not yet settle
 
 A first architecture document has been created on `project-control`:
 - `docs/UI_ARCHITECTURE.md` — screen inventory, responsibilities, navigation rules, shared states, Soft Monochrome principles and the agreed design-first sequence.
+- `docs/SCREEN_DESIGN_SHARED_FRAME.md` — first-pass specification for the shared app frame, header, four-item navigation, settings entry point, responsive behavior and visual hierarchy.
 
 Current design direction:
 - Soft Monochrome, based on the user's selected third visual reference.
