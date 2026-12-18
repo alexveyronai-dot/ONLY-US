@@ -940,7 +940,7 @@ function labRunScenarios(){
       labAdd("user","ТЕСТ LAB: офлайн");
       labReply();
       const reply=labMessages.at(-1);
-      if(reply?.from!=="bot"||!reply.text.includes("отсутствия подключения"))throw new Error("Офлайн-ответ не сформирован");
+      if(reply?.from!=="bot"||!reply.text.includes("отсутствие подключения"))throw new Error("Офлайн-ответ не сформирован");
       return "Офлайн корректно блокирует доставку ответа";
     });
     check("Сохранение и восстановление истории",()=>{
