@@ -920,3 +920,12 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 .lab-diagnostic-row strong,.lab-diagnostic-row small{display:block}
 .lab-diagnostic-row strong{font-size:12px;font-weight:650}
 .lab-diagnostic-row small{font-size:11px;opacity:.62;margin-top:3px;overflow-wrap:anywhere}
+
+.auth-lab-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:18px;padding:13px 16px;border:1px dashed rgba(190,160,235,.35);border-radius:14px;background:rgba(140,110,180,.07);color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:background .2s,border-color .2s}
+.auth-lab-button:active{background:rgba(140,110,180,.16);transform:scale(.99)}
+.auth-lab-button span{font-size:17px;color:#cbb5ed}
+.lab-standalone{position:fixed;inset:0;z-index:1000;overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,rgba(93,68,125,.24),transparent 55%),#0b0910;color:#f4f0ff}
+.lab-standalone-top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:620px;margin:0 auto 22px}
+.lab-standalone #labStandaloneMount{max-width:620px;margin:0 auto}
+.lab-standalone #labPanel{display:block!important;margin:0}
+.lab-standalone-note{max-width:620px;margin:14px auto 0;text-align:center;color:var(--muted);font-size:11px;line-height:1.5}
