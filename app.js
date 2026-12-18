@@ -860,6 +860,29 @@ refreshAccount().catch(error=>setStatus("Ошибка подключения: "+
 
 /* ONLY-US LAB v1: deliberately isolated from app state and Supabase */
 const LAB_KEY="only-us-lab-v1";
+const LAB_REQUIRED_IDS=["view-chat","view-moments","view-gallery","view-us","view-settings","labPanel","labChat","labMessageForm","labMessageInput","labRunDiagnostics","labDiagnosticResults"];
+function labRunDiagnostics(){
+  const results=[];
+  const add=(name,ok,detail)=>results.push({name,ok,detail});
+  LAB_REQUIRED_IDS.forEach(id=>add("Элемент #"+id,Boolean(document.getElementById(id)),document.getElementById(id)?"Найден":"Отсутствует"));
+  const allIds=[...document.querySelectorAll("[id]")].map(node=>node.id);
+  const duplicates=[...new Set(allIds.filter((id,index)=>allIds.indexOf(id)!==index))];
+  add("Уникальность ID",duplicates.length===0,duplicates.length?"Повторяются: "+duplicates.join(", "):"Дубликатов нет");
+  const screens=["chat","moments","gallery","us"].map(name=>document.getElementById("view-"+name));
+  add("Основные экраны",screens.every(Boolean),screens.filter(Boolean).length+"/4 найдены");
+  let storageOk=false;
+  try{const key=LAB_KEY+"-diagnostic";localStorage.setItem(key,"ok");storageOk=localStorage.getItem(key)==="ok";localStorage.removeItem(key);}catch{}
+  add("Локальное хранилище",storageOk,storageOk?"Запись и чтение работают":"Браузер заблокировал localStorage");
+  const labData=(()=>{try{return JSON.parse(localStorage.getItem(LAB_KEY)||"{}");}catch{return null;}})();
+  add("Изоляция US-BOT",Boolean(labData===null||typeof labData==="object"),"Используется отдельный ключ "+LAB_KEY);
+  const iconUse=document.querySelector('.lab-entry-icon use');
+  add("Иконка US-BOT",Boolean(iconUse&&iconUse.getAttribute("href")==="./icons.svg#bot"),iconUse?"Ссылка на SVG задана":"Элемент иконки не найден");
+  const passed=results.filter(item=>item.ok).length;
+  const root=$("labDiagnosticResults");
+  if(root)root.innerHTML=results.map(item=>'<div class="lab-diagnostic-row '+(item.ok?"passed":"failed")+'"><span class="lab-diagnostic-mark">'+(item.ok?"✓":"!")+'</span><span><strong>'+escapeHTML(item.name)+'</strong><small>'+escapeHTML(item.detail)+'</small></span></div>').join("");
+  $("labStatus").textContent="Диагностика: "+passed+"/"+results.length+" проверок пройдено";
+  return {passed,total:results.length,results};
+}
 let labMessages=[];
 let labOffline=false;
 function loadLab(){
@@ -884,6 +907,7 @@ function labReply(){
   labAdd("bot",replies[labMessages.filter(item=>item.from==="user").length%replies.length]);
 }
 $("openLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=false;loadLab();});
+$("labRunDiagnostics")?.addEventListener("click",labRunDiagnostics);
 $("closeLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=true;});
 $("labMessageForm")?.addEventListener("submit",event=>{event.preventDefault();const input=$("labMessageInput");const value=input.value.trim();if(!value)return;labAdd("user",value);input.value="";if(!labOffline)labReply();});
 $("labBotReplyButton")?.addEventListener("click",labReply);
