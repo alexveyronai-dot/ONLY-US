@@ -5,7 +5,7 @@ self.addEventListener("activate", event => event.waitUntil(caches.keys().then(ke
 self.addEventListener("fetch", event => {
   if(event.request.method !== "GET") return;
   const url=new URL(event.request.url);
-  const isShell=url.origin===self.location.origin && /\/(index\.html|style\.css|app\.js|config\.js|manifest\.webmanifest|cat\.svg|icons\.svg|sw\.js)$/.test(url.pathname);
+  const isShell=url.origin===self.location.origin && (event.request.mode==="navigate" || /\/(index\.html|style\.css|app\.js|config\.js|manifest\.webmanifest|cat\.svg|icons\.svg|sw\.js)$/.test(url.pathname));
   if(isShell){
     event.respondWith(fetch(event.request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
