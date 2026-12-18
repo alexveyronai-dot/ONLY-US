@@ -7,7 +7,7 @@
   <meta name="description" content="ONLY US — приватное пространство для двоих">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=30">
+  <link rel="stylesheet" href="./style.css?v=31">
   <title>ONLY US</title>
 </head>
 <body>
@@ -17,7 +17,7 @@
       <p class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО ДЛЯ ДВОИХ</p>
       <h1 id="authGateTitle">ONLY US</h1>
       <p class="auth-gate-copy">Сначала войди в свой аккаунт.</p>
-      <p id="connectionStatus" class="auth-gate-status" role="status" aria-live="polite">Проверяем подключение…</p>
+      <p id="connectionStatus" class="auth-gate-status has-leading-icon" role="status" aria-live="polite"><svg class="ui-icon status-wifi" aria-hidden="true"><use href="./icons.svg#wifi"/></svg><span>Проверяем подключение…</span></p>
       <form id="authForm" class="auth-form">
         <input id="authEmail" type="email" maxlength="254" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Электронная почта" aria-label="Электронная почта" required>
         <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль" aria-label="Пароль" required>
@@ -80,7 +80,7 @@
       <button class="icon-button" id="profileShortcut" aria-label="Открыть профиль">♡</button>
     </header>
     <section class="space-home-status" id="spaceHomeStatus" hidden aria-live="polite">
-      <p class="eyebrow" id="spaceHomeEyebrow">СОСТОЯНИЕ ПРОСТРАНСТВА</p>
+      <p class="eyebrow status-eyebrow" id="spaceHomeEyebrow"><svg class="ui-icon status-signal" aria-hidden="true"><use href="./icons.svg#signal"/></svg>СОСТОЯНИЕ ПРОСТРАНСТВА</p>
       <p class="space-home-title" id="spaceHomeTitle">Проверяем подключение…</p>
       <p class="space-home-detail" id="spaceHomeDetail"></p>
       <button class="text-button waiting-switch-account" id="waitingSwitchAccountButton" type="button">Это не твой аккаунт? Сменить</button>
@@ -103,7 +103,7 @@
           </div>
         </header>
 
-        <div class="chat-notice" id="chatNotice">Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</div>
+        <div class="chat-notice has-leading-icon" id="chatNotice"><svg class="ui-icon notice-warning" aria-hidden="true"><use href="./icons.svg#alert-triangle"/></svg><span>Локальный режим: сообщения видны только на этом устройстве, пока не подключена общая база.</span></div>
         <div class="messages" id="messages" data-custom-target="messages" aria-live="polite"></div>
         <div class="attachment-preview" id="attachmentPreview" hidden></div>
         <div class="record-tools">
@@ -178,7 +178,7 @@
         <div class="settings-layout">
           <nav class="settings-categories" aria-label="Категории настроек">
             <button class="settings-category active" type="button" data-settings-category="personal">Личное и оформление <span>›</span></button>
-            <button class="settings-category" type="button" data-settings-category="privacy">Приватность <span>›</span></button>
+            <button class="settings-category" type="button" data-settings-category="privacy"><svg class="ui-icon category-lock" aria-hidden="true"><use href="./icons.svg#lock"/></svg><span class="category-label">Приватность</span><span>›</span></button>
             <button class="settings-category" type="button" data-settings-category="notifications">Уведомления и звуки <span>›</span></button>
             <button class="settings-category" type="button" data-settings-category="space">Общее пространство <span>›</span></button>
             <button class="settings-category" type="button" data-settings-category="storage">Медиа и хранилище <span>›</span></button>
@@ -371,7 +371,7 @@
     </main>
 
     <nav class="bottom-nav" data-custom-target="navigation" aria-label="Основная навигация">
-      <button class="nav-button active" data-view="chat" type="button"><span>⌂</span><small>Чат</small></button>
+      <button class="nav-button active" data-view="chat" type="button"><span class="nav-icon"><svg class="ui-icon"><use href="./icons.svg#messages"/></svg></span><small>Чат</small></button>
       <button class="nav-button" data-view="moments" type="button"><span>✧</span><small>Моменты</small></button>
       <button class="nav-button" data-view="gallery" type="button"><span>▦</span><small>Галерея</small></button>
       <button class="nav-button" data-view="us" type="button"><span>♡</span><small>Мы</small></button>
