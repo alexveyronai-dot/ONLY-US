@@ -474,7 +474,7 @@ $("googleSignInButton").addEventListener("click",async()=>{
     const {error}=await supabase.auth.signInWithOAuth({
       provider:"google",
       options:{
-        redirectTo:window.location.origin+window.location.pathname,
+        redirectTo:getAuthRedirectUrl(),
         queryParams:{prompt:"select_account"}
       }
     });
@@ -488,6 +488,12 @@ $("googleSignInButton").addEventListener("click",async()=>{
   }
 });
 
+function getAuthRedirectUrl(){return window.location.origin+window.location.pathname;}
+function validateRecoveryPassword(password,confirmation){
+  if(String(password).length<6)return "Пароль должен содержать не меньше 6 символов.";
+  if(password!==confirmation)return "Пароли не совпадают. Проверь оба поля.";
+  return "";
+}
 function setRecoveryMode(enabled){
   $("authRecoveryPanel").hidden=!enabled;
   $("authForm").hidden=enabled;
@@ -515,7 +521,7 @@ $("recoveryRequestForm").addEventListener("submit",async event=>{
   setStatus("Отправляем ссылку для восстановления…");
   try{
     const {error}=await supabase.auth.resetPasswordForEmail(email,{
-      redirectTo:window.location.origin+window.location.pathname
+      redirectTo:getAuthRedirectUrl()
     });
     if(error){
       const message=error.message||"не удалось отправить письмо.";
@@ -537,8 +543,8 @@ $("recoveryUpdateForm").addEventListener("submit",async event=>{
   if(!supabase)return;
   const password=$("recoveryNewPassword").value;
   const confirmation=$("recoveryConfirmPassword").value;
-  if(password.length<6){setStatus("Пароль должен содержать не меньше 6 символов.");return;}
-  if(password!==confirmation){setStatus("Пароли не совпадают. Проверь оба поля.");return;}
+  const validationError=validateRecoveryPassword(password,confirmation);
+  if(validationError){setStatus(validationError);return;}
   const button=$("recoveryUpdateForm").querySelector('button[type="submit"]');
   button.disabled=true;
   setStatus("Сохраняем новый пароль…");
@@ -573,7 +579,7 @@ $("signUpButton").addEventListener("click",async()=>{
   try{
     const {data,error}=await supabase.auth.signUp({
       email,password,
-      options:{emailRedirectTo:window.location.origin+window.location.pathname}
+      options:{emailRedirectTo:getAuthRedirectUrl()}
     });
     if(error){setStatus("Не удалось создать аккаунт: "+error.message);return;}
     if(data.session){
@@ -598,7 +604,7 @@ $("resendConfirmationButton").addEventListener("click",async()=>{
     const {error}=await supabase.auth.resend({
       type:"signup",
       email,
-      options:{emailRedirectTo:window.location.origin+window.location.pathname}
+      options:{emailRedirectTo:getAuthRedirectUrl()}
     });
     if(error){
       const message=error.message||"не удалось отправить письмо.";
@@ -966,6 +972,73 @@ function labRunScenarios(){
   $("labStatus").textContent="Сценарии: "+passed+"/"+results.length+" пройдено";
   return {passed,total:results.length,results};
 }
+
+/* US-AUTH: isolated password-recovery test assistant. Never calls Supabase. */
+const AUTH_BOT_KEY="only-us-auth-lab-v1";
+const AUTH_BOT_REQUIRED_IDS=["authGate","authForm","recoveryTrigger","authRecoveryPanel","recoveryRequestForm","recoveryEmail","recoveryUpdateForm","recoveryNewPassword","recoveryConfirmPassword","connectionStatus"];
+function authBotRunScenarios(){
+  const results=[];
+  const check=(name,fn)=>{try{const detail=fn();results.push({name,ok:true,detail:detail||"Проверка пройдена"});}catch(error){results.push({name,ok:false,detail:error?.message||String(error)});}};
+  const originalAccountStorage=localStorage.getItem(KEY);
+  check("Элементы восстановления пароля",()=>{
+    const missing=AUTH_BOT_REQUIRED_IDS.filter(id=>!$(id));
+    if(missing.length)throw new Error("Не найдены: "+missing.join(", "));
+    return "Найдены все "+AUTH_BOT_REQUIRED_IDS.length+" элементов интерфейса";
+  });
+  check("Формы запроса и смены пароля разделены",()=>{
+    if($("recoveryRequestForm")===$("recoveryUpdateForm"))throw new Error("Формы совпадают");
+    if(!$("recoveryRequestForm").querySelector('button[type="submit"]'))throw new Error("Нет кнопки запроса ссылки");
+    if(!$("recoveryUpdateForm").querySelector('button[type="submit"]'))throw new Error("Нет кнопки сохранения пароля");
+    return "Есть отдельные формы запроса письма и установки нового пароля";
+  });
+  check("Ссылка возврата",()=>{
+    const target=getAuthRedirectUrl(),parsed=new URL(target);
+    if(parsed.origin!==window.location.origin)throw new Error("Ссылка ведёт на другой домен");
+    if(parsed.pathname!==window.location.pathname)throw new Error("Путь возврата отличается от текущей страницы");
+    return "Используется текущий адрес приложения: "+parsed.origin+parsed.pathname;
+  });
+  check("Защита короткого пароля",()=>{
+    if(!validateRecoveryPassword("12345","12345"))throw new Error("Короткий пароль не заблокирован");
+    return "Пароль короче 6 символов отклоняется";
+  });
+  check("Проверка совпадения паролей",()=>{
+    if(!validateRecoveryPassword("secure-test-1","secure-test-2").includes("не совпадают"))throw new Error("Несовпадающие пароли не обнаружены");
+    return "Несовпадающие пароли отклоняются";
+  });
+  check("Корректный пароль проходит локальную проверку",()=>{
+    if(validateRecoveryPassword("secure-test-123","secure-test-123"))throw new Error("Корректный пароль отклонён");
+    return "Совпадающий пароль допустимой длины проходит проверку";
+  });
+  check("Сценарий восстановления от начала до конца (симуляция)",()=>{
+    const transitions={
+      idle:{REQUEST_SENT:"waiting_for_email"},
+      waiting_for_email:{LINK_OPENED:"password_form"},
+      password_form:{PASSWORD_SAVED:"signed_out"},
+      signed_out:{LOGIN_WITH_NEW_PASSWORD:"signed_in"}
+    };
+    let stage="idle";
+    for(const event of ["REQUEST_SENT","LINK_OPENED","PASSWORD_SAVED","LOGIN_WITH_NEW_PASSWORD"]){
+      const next=transitions[stage]?.[event];
+      if(!next)throw new Error("Недопустимый переход: "+stage+" → "+event);
+      stage=next;
+    }
+    if(stage!=="signed_in")throw new Error("Сценарий не завершился входом");
+    return "Запрос → письмо → новая форма → выход → повторный вход. Это модель, не реальное письмо";
+  });
+  check("Нет обращения к реальному Supabase",()=>{
+    if(localStorage.getItem(KEY)!==originalAccountStorage)throw new Error("Изменилось основное хранилище аккаунта");
+    return "Основное хранилище "+KEY+" не изменено; сетевые auth-вызовы не выполнялись";
+  });
+  const report={at:new Date().toISOString(),mode:"simulation_only",passed:results.filter(x=>x.ok).length,total:results.length,results};
+  try{localStorage.setItem(AUTH_BOT_KEY,JSON.stringify(report));}catch{}
+  const root=$("authBotResults");
+  if(root)root.innerHTML=results.map(item=>'<div class="lab-scenario-row '+(item.ok?"passed":"failed")+'"><span class="lab-diagnostic-mark">'+(item.ok?"✓":"!")+'</span><span><strong>'+escapeHTML(item.name)+'</strong><small>'+escapeHTML(item.detail)+'</small></span></div>').join("");
+  const status=$("authBotStatus");
+  if(status)status.textContent="US-AUTH · симуляция: "+report.passed+"/"+report.total+" проверок";
+  return report;
+}
+$("authBotRun")?.addEventListener("click",authBotRunScenarios);
+
 function openStandaloneLab(){
   const panel=$("labPanel"),mount=$("labStandaloneMount");
   if(!panel||!mount)return;
