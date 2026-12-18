@@ -929,3 +929,15 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 .lab-standalone #labStandaloneMount{max-width:620px;margin:0 auto}
 .lab-standalone #labPanel{display:block!important;margin:0}
 .lab-standalone-note{max-width:620px;margin:14px auto 0;text-align:center;color:var(--muted);font-size:11px;line-height:1.5}
+
+
+/* ONLY-US LAB: isolated automated scenario results */
+.lab-scenario-hint{margin:-3px 0 10px;color:var(--muted);font-size:11px;line-height:1.5}
+.lab-scenario-row{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.035)}
+.lab-scenario-row.passed .lab-diagnostic-mark{background:rgba(91,190,135,.16);color:#72d6a0}
+.lab-scenario-row.failed .lab-diagnostic-mark{background:rgba(235,100,100,.16);color:#ff8585}
+.lab-scenario-row strong,.lab-scenario-row small{display:block}
+.lab-scenario-row strong{font-size:12px;font-weight:650}
+.lab-scenario-row small{font-size:11px;opacity:.62;margin-top:3px;overflow-wrap:anywhere}
+.lab-scenarios .lab-diagnostics-heading{align-items:flex-start}
+.lab-scenarios .lab-diagnostics-heading button{max-width:145px;white-space:normal;line-height:1.25}
