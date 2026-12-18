@@ -857,6 +857,39 @@ if(supabase){
 refreshAccount().catch(error=>setStatus("Ошибка подключения: "+error.message));
 
 
+
+/* ONLY-US LAB v1: deliberately isolated from app state and Supabase */
+const LAB_KEY="only-us-lab-v1";
+let labMessages=[];
+let labOffline=false;
+function loadLab(){
+  try{const saved=JSON.parse(localStorage.getItem(LAB_KEY));labMessages=Array.isArray(saved?.messages)?saved.messages:[];labOffline=Boolean(saved?.offline);}catch{labMessages=[];labOffline=false;}
+  renderLab();
+}
+function saveLab(){try{localStorage.setItem(LAB_KEY,JSON.stringify({messages:labMessages,offline:labOffline}));}catch{}}
+function renderLab(){
+  const root=$("labChat");if(!root)return;
+  root.innerHTML=labMessages.length?labMessages.map(item=>'<div class="lab-bubble '+(item.from==="bot"?"bot":"user")+'">'+escapeHTML(item.text)+'<small>'+(item.from==="bot"?"US-BOT":"Ты")+'</small></div>').join(""):'<div class="lab-empty">US-BOT ждёт первого теста.</div>';
+  root.scrollTop=root.scrollHeight;
+  $("labStatus").textContent=labOffline?"Имитируется отсутствие подключения":"Песочница готова";
+  document.querySelector(".lab-status-dot")?.classList.toggle("offline",labOffline);
+  $("labStorageCheck").textContent="Доступно";
+  $("labIsolationCheck").textContent="Отдельный ключ";
+}
+function labAdd(from,text){labMessages.push({from,text,at:Date.now()});saveLab();renderLab();}
+function labReply(){
+  if(labOffline){labAdd("bot","Сейчас я имитирую отсутствие подключения. Ответ не доставлен.");return;}
+  const last=[...labMessages].reverse().find(item=>item.from==="user")?.text||"Проверка связи";
+  const replies=["Сообщение получил. Проверка чата пройдена.","Я на связи. Второй участник успешно симулирован.","Вижу твоё сообщение: «"+last.slice(0,90)+"». Всё отображается корректно.","Тестовый ответ доставлен. Настоящий чат не затронут."];
+  labAdd("bot",replies[labMessages.filter(item=>item.from==="user").length%replies.length]);
+}
+$("openLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=false;loadLab();});
+$("closeLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=true;});
+$("labMessageForm")?.addEventListener("submit",event=>{event.preventDefault();const input=$("labMessageInput");const value=input.value.trim();if(!value)return;labAdd("user",value);input.value="";if(!labOffline)labReply();});
+$("labBotReplyButton")?.addEventListener("click",labReply);
+$("labOfflineButton")?.addEventListener("click",()=>{labOffline=!labOffline;saveLab();renderLab();});
+$("labResetButton")?.addEventListener("click",()=>{labMessages=[];labOffline=false;saveLab();renderLab();});
+
 // Unified local customization engine. Every preference belongs to this device/account.
 const CUSTOM_KEY="only-us-customization-v2";
 const defaultCustomization={
