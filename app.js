@@ -915,7 +915,7 @@ function openStandaloneLab(){
 }
 function closeStandaloneLab(){
   const panel=$("labPanel"),home=$("labPanelHome");
-  if(home&&panel)home.appendChild(panel);
+  if(home&&panel){home.appendChild(panel);panel.hidden=true;}
   $("labStandalone").hidden=true;
   setAuthScreen(Boolean(currentUser));
 }
