@@ -906,6 +906,66 @@ function labReply(){
   const replies=["Сообщение получил. Проверка чата пройдена.","Я на связи. Второй участник успешно симулирован.","Вижу твоё сообщение: «"+last.slice(0,90)+"». Всё отображается корректно.","Тестовый ответ доставлен. Настоящий чат не затронут."];
   labAdd("bot",replies[labMessages.filter(item=>item.from==="user").length%replies.length]);
 }
+function labRunScenarios(){
+  const results=[];
+  const check=(name,fn)=>{
+    try{const detail=fn();results.push({name,ok:true,detail:detail||"Проверка пройдена"});}
+    catch(error){results.push({name,ok:false,detail:error?.message||String(error)});}
+  };
+  const originalMessages=labMessages.map(item=>({...item}));
+  const originalOffline=labOffline;
+  const originalLabStorage=localStorage.getItem(LAB_KEY);
+  const originalAccountStorage=localStorage.getItem(KEY);
+  try{
+    check("Изоляция тестового хранилища",()=>{
+      if(localStorage.getItem(KEY)!==originalAccountStorage)throw new Error("Данные основного приложения уже изменились");
+      return "Основное хранилище аккаунта не затронуто";
+    });
+    check("Отправка тестового сообщения",()=>{
+      labOffline=false;
+      labMessages=[];
+      labAdd("user","ТЕСТ LAB: сообщение отправлено");
+      if(labMessages.length!==1||labMessages[0].from!=="user")throw new Error("Сообщение не добавлено в историю");
+      if(!$("labChat")?.textContent.includes("ТЕСТ LAB: сообщение отправлено"))throw new Error("Сообщение не отображается в чате");
+      return "Сообщение появилось в локальном чате";
+    });
+    check("Ответ US-BOT",()=>{
+      labReply();
+      const reply=labMessages.at(-1);
+      if(reply?.from!=="bot"||!reply.text.includes("получил")&&!reply.text.includes("на связи")&&!reply.text.includes("Тестовый ответ"))throw new Error("US-BOT не сформировал ожидаемый ответ");
+      return "Бот сформировал ответ и добавил его в историю";
+    });
+    check("Режим офлайн",()=>{
+      labOffline=true;
+      labAdd("user","ТЕСТ LAB: офлайн");
+      labReply();
+      const reply=labMessages.at(-1);
+      if(reply?.from!=="bot"||!reply.text.includes("отсутствия подключения"))throw new Error("Офлайн-ответ не сформирован");
+      return "Офлайн корректно блокирует доставку ответа";
+    });
+    check("Сохранение и восстановление истории",()=>{
+      saveLab();
+      const saved=JSON.parse(localStorage.getItem(LAB_KEY)||"{}");
+      if(!Array.isArray(saved.messages)||saved.messages.length!==labMessages.length||saved.offline!==true)throw new Error("Состояние не совпало с сохранённым");
+      return "История и режим офлайн записаны в "+LAB_KEY;
+    });
+    check("Данные аккаунта не изменены",()=>{
+      if(localStorage.getItem(KEY)!==originalAccountStorage)throw new Error("Изменилось основное хранилище "+KEY);
+      return "Ключ "+KEY+" остался без изменений";
+    });
+  }finally{
+    labMessages=originalMessages;
+    labOffline=originalOffline;
+    if(originalLabStorage===null)localStorage.removeItem(LAB_KEY);
+    else localStorage.setItem(LAB_KEY,originalLabStorage);
+    renderLab();
+  }
+  const passed=results.filter(item=>item.ok).length;
+  const root=$("labScenarioResults");
+  if(root)root.innerHTML=results.map(item=>'<div class="lab-scenario-row '+(item.ok?"passed":"failed")+'"><span class="lab-diagnostic-mark">'+(item.ok?"✓":"!")+'</span><span><strong>'+escapeHTML(item.name)+'</strong><small>'+escapeHTML(item.detail)+'</small></span></div>').join("");
+  $("labStatus").textContent="Сценарии: "+passed+"/"+results.length+" пройдено";
+  return {passed,total:results.length,results};
+}
 function openStandaloneLab(){
   const panel=$("labPanel"),mount=$("labStandaloneMount");
   if(!panel||!mount)return;
@@ -923,6 +983,7 @@ $("authLabButton")?.addEventListener("click",openStandaloneLab);
 $("labStandaloneBack")?.addEventListener("click",closeStandaloneLab);
 $("openLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=false;loadLab();});
 $("labRunDiagnostics")?.addEventListener("click",labRunDiagnostics);
+$("labRunScenarios")?.addEventListener("click",labRunScenarios);
 $("closeLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=true;});
 $("labMessageForm")?.addEventListener("submit",event=>{event.preventDefault();const input=$("labMessageInput");const value=input.value.trim();if(!value)return;labAdd("user",value);input.value="";if(!labOffline)labReply();});
 $("labBotReplyButton")?.addEventListener("click",labReply);
