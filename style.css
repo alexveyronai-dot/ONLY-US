@@ -941,3 +941,10 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 .lab-scenario-row small{font-size:11px;opacity:.62;margin-top:3px;overflow-wrap:anywhere}
 .lab-scenarios .lab-diagnostics-heading{align-items:flex-start}
 .lab-scenarios .lab-diagnostics-heading button{max-width:145px;white-space:normal;line-height:1.25}
+
+/* US-AUTH recovery test module */
+.auth-bot-panel{border:1px solid rgba(190,165,235,.28);border-radius:15px;padding:13px;margin:14px 0;background:rgba(130,100,180,.055)}
+.auth-bot-panel .lab-diagnostics-heading{align-items:flex-start;gap:10px}
+.auth-bot-panel .lab-diagnostics-heading button{max-width:145px;white-space:normal;line-height:1.25}
+.auth-bot-panel .lab-status-row{margin:10px 0}
+.auth-bot-panel .lab-diagnostic-results{display:grid;gap:7px}
