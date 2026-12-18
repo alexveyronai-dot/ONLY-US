@@ -906,6 +906,21 @@ function labReply(){
   const replies=["Сообщение получил. Проверка чата пройдена.","Я на связи. Второй участник успешно симулирован.","Вижу твоё сообщение: «"+last.slice(0,90)+"». Всё отображается корректно.","Тестовый ответ доставлен. Настоящий чат не затронут."];
   labAdd("bot",replies[labMessages.filter(item=>item.from==="user").length%replies.length]);
 }
+function openStandaloneLab(){
+  const panel=$("labPanel"),mount=$("labStandaloneMount");
+  if(!panel||!mount)return;
+  mount.appendChild(panel);panel.hidden=false;
+  $("authGate").hidden=true;$("appShell").hidden=true;
+  $("labStandalone").hidden=false;loadLab();labRunDiagnostics();
+}
+function closeStandaloneLab(){
+  const panel=$("labPanel"),home=$("labPanelHome");
+  if(home&&panel)home.appendChild(panel);
+  $("labStandalone").hidden=true;
+  setAuthScreen(Boolean(currentUser));
+}
+$("authLabButton")?.addEventListener("click",openStandaloneLab);
+$("labStandaloneBack")?.addEventListener("click",closeStandaloneLab);
 $("openLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=false;loadLab();});
 $("labRunDiagnostics")?.addEventListener("click",labRunDiagnostics);
 $("closeLabButton")?.addEventListener("click",()=>{$("labPanel").hidden=true;});
