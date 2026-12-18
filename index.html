@@ -363,7 +363,24 @@
             <section class="settings-category-panel" data-settings-panel="advanced" hidden>
               <p class="eyebrow">ДЛЯ ТЕХ, КТО ЛЮБИТ ПОКРУТИТЬ</p><h2>Дополнительно.</h2>
               <p class="settings-description">Экспериментальные функции, редактор интерфейса, резервные копии, сведения о приложении и диагностика.</p>
-              <div class="settings-placeholder">Дополнительные инструменты будут добавляться по мере разработки.</div>
+              <div class="lab-entry-card">
+                <div class="lab-entry-icon"><svg class="ui-icon"><use href="./icons.svg#bot"/></svg></div>
+                <div class="lab-entry-copy"><strong>ONLY-US LAB</strong><span>Изолированная песочница и виртуальный собеседник</span></div>
+                <button class="outline-button lab-open-button" id="openLabButton" type="button">Открыть</button>
+              </div>
+              <section class="lab-panel" id="labPanel" hidden aria-label="ONLY-US LAB">
+                <div class="lab-panel-heading"><div><p class="eyebrow">LOCAL SANDBOX · V1</p><h3>Тестовая лаборатория</h3></div><button class="text-button" id="closeLabButton" type="button">Закрыть</button></div>
+                <p class="settings-description">US-BOT работает локально: сообщения и проверки не отправляются в Supabase и не попадают в настоящий чат.</p>
+                <div class="lab-status-row"><span class="lab-status-dot"></span><span id="labStatus">Песочница готова</span><span class="lab-local-tag">ТОЛЬКО ЭТО УСТРОЙСТВО</span></div>
+                <div class="lab-chat" id="labChat" aria-live="polite"><div class="lab-empty">US-BOT ждёт первого теста.</div></div>
+                <form class="lab-compose" id="labMessageForm"><input id="labMessageInput" maxlength="500" autocomplete="off" placeholder="Напиши US-BOT…" aria-label="Сообщение для US-BOT"><button class="send-button" type="submit" aria-label="Отправить">↑</button></form>
+                <div class="lab-actions">
+                  <button class="outline-button" id="labBotReplyButton" type="button">Ответ бота</button>
+                  <button class="outline-button" id="labOfflineButton" type="button">Имитировать офлайн</button>
+                  <button class="outline-button" id="labResetButton" type="button">Сбросить тест</button>
+                </div>
+                <div class="lab-checks"><p class="eyebrow">БЫСТРЫЕ ПРОВЕРКИ</p><div class="lab-check-row"><span>Локальное хранилище</span><strong id="labStorageCheck">—</strong></div><div class="lab-check-row"><span>Связь с Supabase</span><strong>Не используется</strong></div><div class="lab-check-row"><span>Изоляция тестовых сообщений</span><strong id="labIsolationCheck">—</strong></div></div>
+              </section>
             </section>
           </div>
         </div>
