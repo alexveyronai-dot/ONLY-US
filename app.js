@@ -382,9 +382,16 @@ async function refreshAccount(){
   }
   const {data:{session}} = await supabase.auth.getSession();
   if(!isCurrentRefresh()) return;
+  // Revalidate the session with Supabase before resolving the user's space.
+  const {data:{user:verifiedUser},error:verifiedUserError}=await supabase.auth.getUser();
+  if(!isCurrentRefresh()) return;
+  if(verifiedUserError){
+    setStatus("Не удалось подтвердить аккаунт: "+verifiedUserError.message+". Повтори вход.");
+    return;
+  }
   // A recovery session is authenticated by Supabase, but must not enter the private space.
   if(passwordRecoveryMode){
-    currentUser = session?.user || null;
+    currentUser = verifiedUser || session?.user || null;
     setAuthScreen(false);
     $("spacePanel").hidden = true;
     $("spaceHomeStatus").hidden = true;
@@ -393,7 +400,7 @@ async function refreshAccount(){
     $("recoveryUpdateForm").hidden = false;
     return;
   }
-  currentUser = session?.user || null;
+  currentUser = verifiedUser || session?.user || null;
   setAuthScreen(Boolean(currentUser));
   $("spacePanel").hidden = !currentUser;
   $("spaceHomeStatus").hidden = !currentUser;
@@ -420,20 +427,59 @@ async function refreshAccount(){
   // а не переданный браузером идентификатор пользователя.
   const {data:spaceRows,error:spaceLookupError}=await supabase.rpc("get_my_space_invite");
   if(!isCurrentRefresh()) return;
-  if(spaceLookupError) {
-    state.spaceId = null;
-    persist();
-    $("spaceGate").hidden = false;
+  let spaceInfo=Array.isArray(spaceRows)?spaceRows[0]:null;
+  // If the RPC returns no row or errors, retry through the verified user ID.
+  // This prevents a stale client-side auth ID from sending an existing owner back to onboarding.
+  if(!spaceInfo && currentUser){
+    const {data:membership,error:membershipError}=await supabase
+      .from("space_members").select("space_id").eq("user_id",currentUser.id).maybeSingle();
+    if(!isCurrentRefresh()) return;
+    if(membershipError){
+      state.spaceId=null;persist();
+      $("spaceGate").hidden=false;
+      $("appShell").classList.add("space-onboarding");
+      $("appShell").classList.remove("space-waiting");
+      $("spaceInviteCodePanel").hidden=true;
+      $("spaceHomeInvite").hidden=true;
+      $("createSpaceForm").hidden=true;
+      $("joinSpaceForm").hidden=false;
+      setStatus("Не удалось проверить участника пространства: "+membershipError.message+". Повтори вход.");
+      return;
+    }
+    if(membership?.space_id){
+      const [spaceResult,membersResult]=await Promise.all([
+        supabase.from("spaces").select("invite_code").eq("id",membership.space_id).single(),
+        supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",membership.space_id)
+      ]);
+      if(!isCurrentRefresh()) return;
+      if(spaceResult.error || membersResult.error){
+        state.spaceId=null;persist();
+        $("spaceGate").hidden=false;
+        $("appShell").classList.add("space-onboarding");
+        $("appShell").classList.remove("space-waiting");
+        $("spaceInviteCodePanel").hidden=true;
+        $("spaceHomeInvite").hidden=true;
+        $("createSpaceForm").hidden=true;
+        $("joinSpaceForm").hidden=false;
+        const lookupError=spaceResult.error||membersResult.error;
+        setStatus("Пространство найдено, но не удалось загрузить приглашение: "+lookupError.message);
+        return;
+      }
+      spaceInfo={space_id:membership.space_id,invite_code:spaceResult.data?.invite_code||"",member_count:membersResult.count||1};
+    }
+  }
+  if(!spaceInfo && spaceLookupError){
+    state.spaceId=null;persist();
+    $("spaceGate").hidden=false;
     $("appShell").classList.add("space-onboarding");
     $("appShell").classList.remove("space-waiting");
-    $("spaceInviteCodePanel").hidden = true;
-    $("spaceHomeInvite").hidden = true;
-    $("createSpaceForm").hidden = true;
-    $("joinSpaceForm").hidden = false;
-    setStatus("Не удалось проверить пространство: "+spaceLookupError.message+". Обнови страницу или повтори вход.");
+    $("spaceInviteCodePanel").hidden=true;
+    $("spaceHomeInvite").hidden=true;
+    $("createSpaceForm").hidden=false;
+    $("joinSpaceForm").hidden=false;
+    setStatus("Не удалось проверить пространство: "+spaceLookupError.message+". Повтори вход.");
     return;
   }
-  const spaceInfo=Array.isArray(spaceRows)?spaceRows[0]:null;
   state.spaceId = spaceInfo?.space_id || null;
   persist();
   $("spaceGate").hidden = Boolean(state.spaceId);
@@ -661,7 +707,6 @@ $("createSpaceForm").addEventListener("submit",async event=>{
     const {data,error}=await supabase.rpc("create_our_space");
     if(error)throw error;
     state.spaceId=data;persist();await refreshAccount();
-    setStatus("Пространство создано. Код приглашения показан в блоке аккаунта.");
   }catch(error){setStatus("Не удалось создать пространство: "+(error?.message||"ошибка подключения."));}
   finally{button.disabled=false;}
 });
