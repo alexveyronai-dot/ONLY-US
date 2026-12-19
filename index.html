@@ -406,6 +406,25 @@
     </nav>
   </div>
   <script src="./config.js"></script>
+  <script>
+    (function(){
+      const report=function(message){
+        const node=document.getElementById("connectionStatus");
+        if(node) node.textContent=message;
+      };
+      window.addEventListener("error",function(event){
+        report("Ошибка запуска ONLY-US: "+(event.message||"не удалось загрузить модуль приложения")+". Обнови страницу.");
+      });
+      window.addEventListener("unhandledrejection",function(event){
+        const reason=event.reason;
+        report("Ошибка запуска ONLY-US: "+(reason&&reason.message?reason.message:String(reason||"неизвестная ошибка")));
+      });
+      window.setTimeout(function(){
+        const node=document.getElementById("connectionStatus");
+        if(node&&node.textContent.includes("Проверяем подключение")) report("Приложение не завершило запуск. Проверь интернет и обнови страницу.");
+      },15000);
+    })();
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
