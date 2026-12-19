@@ -948,3 +948,5 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 .auth-bot-panel .lab-diagnostics-heading button{max-width:145px;white-space:normal;line-height:1.25}
 .auth-bot-panel .lab-status-row{margin:10px 0}
 .auth-bot-panel .lab-diagnostic-results{display:grid;gap:7px}
+
+.space-home-invite{margin-top:22px;padding:16px;border:1px solid var(--white);border-radius:14px;background:rgba(255,255,255,.06);max-width:440px}.space-home-invite .eyebrow{margin:0 0 10px}.space-home-invite-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.space-home-invite-row strong{font-size:clamp(22px,6vw,30px);letter-spacing:.12em;overflow-wrap:anywhere}.space-home-invite-row .outline-button{min-width:112px}.space-home-invite small{display:block;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
