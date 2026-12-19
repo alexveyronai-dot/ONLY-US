@@ -416,42 +416,38 @@ async function refreshAccount(){
   $("signedInAs").textContent = "Вошли как: "+currentUser.email;
   $("gateOwnName").textContent = currentUser.user_metadata?.full_name || currentUser.email || "Твой аккаунт";
   $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
-  const {data:membership,error} = await supabase.from("space_members").select("space_id").eq("user_id",currentUser.id).limit(1).maybeSingle();
+  // Получаем пространство и код через серверную функцию, которая использует auth.uid(),
+  // а не переданный браузером идентификатор пользователя.
+  const {data:spaceRows,error:spaceLookupError}=await supabase.rpc("get_my_space_invite");
   if(!isCurrentRefresh()) return;
-  if(error) {
-    // Не оставляем вошедшего пользователя на пустом экране, если проверка membership временно упала.
+  if(spaceLookupError) {
     state.spaceId = null;
     persist();
     $("spaceGate").hidden = false;
     $("appShell").classList.add("space-onboarding");
+    $("appShell").classList.remove("space-waiting");
     $("spaceInviteCodePanel").hidden = true;
+    $("spaceHomeInvite").hidden = true;
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = false;
-    setStatus("Не удалось проверить подключение к пространству: "+error.message+". Введи код приглашения ещё раз или обнови страницу.");
+    setStatus("Не удалось проверить пространство: "+spaceLookupError.message+". Обнови страницу или повтори вход.");
     return;
   }
-  state.spaceId = membership?.space_id || null; persist();
-  // До подключения пространства показываем только экран создания/входа.
+  const spaceInfo=Array.isArray(spaceRows)?spaceRows[0]:null;
+  state.spaceId = spaceInfo?.space_id || null;
+  persist();
   $("spaceGate").hidden = Boolean(state.spaceId);
+  $("spaceHomeStatus").hidden = !currentUser;
   $("appShell").classList.toggle("space-onboarding", !state.spaceId);
   if(state.spaceId){
-    const {count:memberCount,error:memberCountError}=await supabase.from("space_members").select("user_id",{count:"exact",head:true}).eq("space_id",state.spaceId);
-    if(!isCurrentRefresh()) return;
-    const members=memberCountError?1:(memberCount||1);
+    const members=Number(spaceInfo.member_count||1);
     $("appShell").classList.toggle("space-waiting",members<2);
     $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока одна здесь · ждём второго участника";
-    const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
-    if(!isCurrentRefresh()) return;
-    if(spaceInfoError){
-      $("spaceHomeInvite").hidden=true;
-      setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);
-    } else {
-      const inviteCode=spaceInfo.invite_code||"Код недоступен";
-      $("spaceInviteCodeValue").textContent=inviteCode;
-      $("spaceInviteCodePanel").hidden=false;
-      $("spaceHomeInviteValue").textContent=inviteCode;
-      $("spaceHomeInvite").hidden=!inviteCode||inviteCode==="Код недоступен";
-    }
+    const inviteCode=spaceInfo.invite_code||"";
+    $("spaceInviteCodeValue").textContent=inviteCode||"Код недоступен";
+    $("spaceInviteCodePanel").hidden=!inviteCode;
+    $("spaceHomeInviteValue").textContent=inviteCode||"Код недоступен";
+    $("spaceHomeInvite").hidden=!inviteCode;
     $("spaceHomeEyebrow").textContent = members<2?"ONLY US · ОЖИДАНИЕ":"ONLY US · ВАШЕ ПРОСТРАНСТВО";
     $("spaceHomeTitle").textContent = members<2?"Пространство создано. Осталось дождаться её.":"Вы теперь вместе.";
     $("spaceHomeDetail").textContent = members<2
