@@ -131,7 +131,7 @@ input:focus,textarea:focus{border-color:var(--white)}
 
 
 /* Telegram-inspired private conversation layout */
-.space-home-status{display:none!important}
+.space-home-status{display:block}
 #view-chat{padding-top:18px;display:none;flex-direction:column;min-height:calc(100dvh - 170px)}
 #view-chat.active{display:flex}
 .conversation-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
