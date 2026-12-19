@@ -147,18 +147,18 @@ $("profileShortcut").addEventListener("click", () => document.querySelector('[da
 
 async function loadRemoteData(){
   if(!supabase || !currentUser || !state.spaceId) return;
-  const [messagesResult, momentsResult] = await Promise.all([
-    supabase.from("messages").select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size").eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300),
-    supabase.from("moments").select("id,title,note,created_at,attachment_path,attachment_name").eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100)
-  ]);
+  // The chat must not depend on the Moments or reactions queries succeeding.
+  const messagesResult=await supabase.from("messages")
+    .select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size")
+    .eq("space_id",state.spaceId).order("created_at",{ascending:true}).limit(300);
   if(messagesResult.error) throw messagesResult.error;
-  if(momentsResult.error) throw momentsResult.error;
   const messageIds=(messagesResult.data||[]).map(row=>row.id);
   let reactions=[];
   if(messageIds.length){
-    const {data,error}=await supabase.from("message_reactions").select("message_id,user_id,emoji").in("message_id",messageIds);
-    if(error) throw error;
-    reactions=data||[];
+    const reactionResult=await supabase.from("message_reactions")
+      .select("message_id,user_id,emoji").in("message_id",messageIds);
+    if(reactionResult.error) console.warn("Could not load message reactions",reactionResult.error);
+    else reactions=reactionResult.data||[];
   }
   state.messages = await Promise.all((messagesResult.data || []).map(async row => {
     let mediaUrl = "";
@@ -172,12 +172,22 @@ async function loadRemoteData(){
       reactions:reactions.filter(reaction=>reaction.message_id===row.id)
     };
   }));
-  state.moments = await Promise.all((momentsResult.data || []).map(async row => {
-    let photoUrl="";
-    if(row.attachment_path){const {data,error}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);if(!error)photoUrl=data.signedUrl;}
-    return {id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU"),photoUrl,photoName:row.attachment_name||""};
-  }));
-  persist(); renderMessages(); renderMoments();
+  persist(); renderMessages();
+  try{
+    const momentsResult=await supabase.from("moments")
+      .select("id,title,note,created_at,attachment_path,attachment_name")
+      .eq("space_id",state.spaceId).order("created_at",{ascending:false}).limit(100);
+    if(momentsResult.error) throw momentsResult.error;
+    state.moments = await Promise.all((momentsResult.data || []).map(async row => {
+      let photoUrl="";
+      if(row.attachment_path){const {data,error}=await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path,3600);if(!error)photoUrl=data.signedUrl;}
+      return {id:row.id,title:row.title,note:row.note||"",date:new Date(row.created_at).toLocaleDateString("ru-RU"),photoUrl,photoName:row.attachment_name||""};
+    }));
+    persist(); renderMoments();
+  }catch(error){
+    console.warn("Messages loaded, but Moments could not be refreshed",error);
+    setStatus("Переписка загружена. Не удалось обновить моменты: "+error.message);
+  }
 }
 async function refreshSpaceMemberState(){
   if(!supabase || !state.spaceId) return;
@@ -875,15 +885,33 @@ $("messageForm").addEventListener("submit",async event=>{
       const {error:uploadError}=await supabase.storage.from("only-us-media").upload(attachment_path,file,{contentType:file.type,upsert:false});
       if(uploadError){setStatus("Не удалось загрузить файл: "+uploadError.message);return;}
     }
-    const {error}=await supabase.from("messages").insert({
+    const {data:insertedMessage,error}=await supabase.from("messages").insert({
       space_id:state.spaceId,user_id:currentUser.id,content:text||(selectedAttachment?.name||"Вложение"),
       attachment_path,attachment_type,attachment_name:selectedAttachment?.name||null,attachment_size:selectedAttachment?.size||null
-    });
+    }).select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size").single();
     if(error){
       if(attachment_path) await supabase.storage.from("only-us-media").remove([attachment_path]);
       setStatus("Сообщение не отправлено: "+error.message);return;
     }
-    await loadRemoteData();
+    // Render the server-confirmed message immediately; refreshes must never make it vanish.
+    let sentMediaUrl="";
+    if(insertedMessage.attachment_path){
+      const {data}=await supabase.storage.from("only-us-media").createSignedUrl(insertedMessage.attachment_path,3600);
+      sentMediaUrl=data?.signedUrl||"";
+    }
+    if(!state.messages.some(item=>item.id===insertedMessage.id)){
+      state.messages.push({
+        id:insertedMessage.id,text:insertedMessage.content,
+        time:new Date(insertedMessage.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),
+        userId:insertedMessage.user_id,mediaUrl:sentMediaUrl,attachmentType:insertedMessage.attachment_type,
+        attachmentName:insertedMessage.attachment_name,attachmentSize:insertedMessage.attachment_size,reactions:[]
+      });
+    }
+    persist();renderMessages();
+    loadRemoteData().catch(refreshError=>{
+      console.warn("Message was sent, but chat refresh failed",refreshError);
+      setStatus("Сообщение отправлено и сохранено. Обновление переписки повторится позже.");
+    });
   } else {
     state.messages.push({text,time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
     persist();renderMessages();
