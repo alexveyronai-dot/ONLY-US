@@ -17,6 +17,7 @@ const configured = Boolean(config.url && config.anonKey &&
 let supabase = null;
 let currentUser = null;
 let authRefreshVersion = 0;
+let passwordRecoveryMode = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery";
 let realtimeChannel = null;
 let callChannel = null,callChannelReady=false,callSignalQueue=Promise.resolve(),peerConnection=null,localCallStream=null,remoteCallStream=null;
 let activeCallId=null,activeCallKind=null,pendingCallOffer=null,queuedIceCandidates=[],pendingLocalIce=[],callSignalReadyForIce=false;
@@ -379,6 +380,17 @@ async function refreshAccount(){
   }
   const {data:{session}} = await supabase.auth.getSession();
   if(!isCurrentRefresh()) return;
+  // A recovery session is authenticated by Supabase, but must not enter the private space.
+  if(passwordRecoveryMode){
+    currentUser = session?.user || null;
+    setAuthScreen(false);
+    $("spacePanel").hidden = true;
+    $("spaceHomeStatus").hidden = true;
+    setRecoveryMode(true);
+    $("recoveryRequestForm").hidden = true;
+    $("recoveryUpdateForm").hidden = false;
+    return;
+  }
   currentUser = session?.user || null;
   setAuthScreen(Boolean(currentUser));
   $("spacePanel").hidden = !currentUser;
@@ -552,6 +564,8 @@ $("recoveryUpdateForm").addEventListener("submit",async event=>{
     const {error}=await supabase.auth.updateUser({password});
     if(error)throw error;
     await supabase.auth.signOut();
+    passwordRecoveryMode=false;
+    currentUser=null;
     $("recoveryNewPassword").value="";
     $("recoveryConfirmPassword").value="";
     setRecoveryMode(false);
@@ -850,6 +864,7 @@ if(supabase){
   // Defer work until after the auth event callback releases the internal auth lock.
   supabase.auth.onAuthStateChange((event)=>{
     if(event==="PASSWORD_RECOVERY"){
+      passwordRecoveryMode=true;
       setAuthScreen(false);
       setRecoveryMode(true);
       $("recoveryRequestForm").hidden=true;
