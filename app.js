@@ -442,8 +442,16 @@ async function refreshAccount(){
     $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока одна здесь · ждём второго участника";
     const {data:spaceInfo,error:spaceInfoError}=await supabase.from("spaces").select("invite_code").eq("id",state.spaceId).single();
     if(!isCurrentRefresh()) return;
-    if(spaceInfoError){setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);}
-    else {$("spaceInviteCodeValue").textContent=spaceInfo.invite_code||"Код недоступен";$("spaceInviteCodePanel").hidden=false;}
+    if(spaceInfoError){
+      $("spaceHomeInvite").hidden=true;
+      setStatus("Пространство найдено, но не удалось получить код приглашения: "+spaceInfoError.message);
+    } else {
+      const inviteCode=spaceInfo.invite_code||"Код недоступен";
+      $("spaceInviteCodeValue").textContent=inviteCode;
+      $("spaceInviteCodePanel").hidden=false;
+      $("spaceHomeInviteValue").textContent=inviteCode;
+      $("spaceHomeInvite").hidden=!inviteCode||inviteCode==="Код недоступен";
+    }
     $("spaceHomeEyebrow").textContent = members<2?"ONLY US · ОЖИДАНИЕ":"ONLY US · ВАШЕ ПРОСТРАНСТВО";
     $("spaceHomeTitle").textContent = members<2?"Пространство создано. Осталось дождаться её.":"Вы теперь вместе.";
     $("spaceHomeDetail").textContent = members<2
@@ -466,6 +474,7 @@ async function refreshAccount(){
     if(!isCurrentRefresh()) return;
   } else {
     $("spaceInviteCodePanel").hidden = true;
+    $("spaceHomeInvite").hidden = true;
     state.messages = [];
     state.moments = [];
     state.profiles = [];
@@ -635,6 +644,17 @@ $("resendConfirmationButton").addEventListener("click",async()=>{
   }catch(error){
     setStatus("Ошибка отправки письма: "+(error?.message||"не удалось связаться с сервером."));
     button.disabled=false;
+  }
+});
+$("copySpaceInviteButton").addEventListener("click",async()=>{
+  const code=$("spaceHomeInviteValue").textContent.trim();
+  if(!code||code==="Загружаем…"||code==="Код недоступен")return;
+  try{
+    await navigator.clipboard.writeText(code);
+    $("copySpaceInviteButton").textContent="Скопировано ✓";
+    setTimeout(()=>$("copySpaceInviteButton").textContent="Копировать",1800);
+  }catch(error){
+    setStatus("Не удалось скопировать код автоматически. Выдели его и скопируй вручную.");
   }
 });
 $("createSpaceForm").addEventListener("submit",async event=>{
