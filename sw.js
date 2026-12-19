@@ -1,5 +1,5 @@
-const CACHE = "only-us-shell-v42";
-const FILES = ["./","./index.html","./style.css","./app.js?v=42","./config.js","./manifest.webmanifest","./cat.svg","./icons.svg"];
+const CACHE = "only-us-shell-v43";
+const FILES = ["./","./index.html","./style.css","./app.js?v=43","./config.js","./manifest.webmanifest","./cat.svg","./icons.svg"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch", event => {
