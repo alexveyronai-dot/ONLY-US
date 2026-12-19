@@ -36,6 +36,7 @@ if (configured) {
 }
 
 function persist(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function withTimeout(task,message,ms=12000){let timer;return Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));}
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
@@ -380,10 +381,22 @@ async function refreshAccount(){
     $("setupHint").textContent = "Подключение к серверу не настроено.";
     return;
   }
-  const {data:{session}} = await supabase.auth.getSession();
+  let session=null;
+  try{
+    const sessionResult=await withTimeout(supabase.auth.getSession(),"Supabase не ответил при проверке сессии. Проверь подключение и повтори загрузку.");
+    session=sessionResult?.data?.session||null;
+  }catch(error){setStatus(error.message);return;}
   if(!isCurrentRefresh()) return;
-  // Revalidate the session with Supabase before resolving the user's space.
-  const {data:{user:verifiedUser},error:verifiedUserError}=await supabase.auth.getUser();
+  // Revalidate the session with Supabase, but never leave the app on an endless loading state.
+  let verifiedUser=null,verifiedUserError=null;
+  try{
+    const userResult=await withTimeout(supabase.auth.getUser(),"Supabase не ответил при проверке аккаунта.");
+    verifiedUser=userResult?.data?.user||null;
+    verifiedUserError=userResult?.error||null;
+  }catch(error){
+    if(session?.user) verifiedUser=session.user;
+    else {setStatus(error.message);return;}
+  }
   if(!isCurrentRefresh()) return;
   if(verifiedUserError){
     setStatus("Не удалось подтвердить аккаунт: "+verifiedUserError.message+". Повтори вход.");
@@ -425,7 +438,21 @@ async function refreshAccount(){
   $("gateOwnAvatar").textContent = (currentUser.user_metadata?.full_name || currentUser.email || "Я").trim().charAt(0).toUpperCase();
   // Получаем пространство и код через серверную функцию, которая использует auth.uid(),
   // а не переданный браузером идентификатор пользователя.
-  const {data:spaceRows,error:spaceLookupError}=await supabase.rpc("get_my_space_invite");
+  let spaceRows=null,spaceLookupError=null;
+  try{
+    const spaceResult=await withTimeout(supabase.rpc("get_my_space_invite"),"Сервер пространства не ответил за 12 секунд. Ничего не создавай повторно, попробуем проверить ещё раз.");
+    spaceRows=spaceResult?.data||null;
+    spaceLookupError=spaceResult?.error||null;
+  }catch(error){
+    if(!isCurrentRefresh()) return;
+    $("spaceGate").hidden=false;
+    $("appShell").classList.add("space-onboarding");
+    $("appShell").classList.remove("space-waiting");
+    $("createSpaceForm").hidden=true;
+    $("joinSpaceForm").hidden=true;
+    setStatus(error.message);
+    return;
+  }
   if(!isCurrentRefresh()) return;
   let spaceInfo=Array.isArray(spaceRows)?spaceRows[0]:null;
   // If the RPC returns no row or errors, retry through the verified user ID.
