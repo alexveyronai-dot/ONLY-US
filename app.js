@@ -42,8 +42,10 @@ function escapeHTML(value){
 function setStatus(message){
   const gateStatus=$("connectionStatus");
   const appStatus=$("appConnectionStatus");
+  const spaceGateStatus=$("spaceGateStatus");
   if(gateStatus) gateStatus.textContent=message;
   if(appStatus) appStatus.textContent=message;
+  if(spaceGateStatus) spaceGateStatus.textContent=message;
 }
 function setAuthScreen(signedIn){
   $("authGate").hidden=Boolean(signedIn);
