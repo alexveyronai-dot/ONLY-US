@@ -520,7 +520,7 @@ async function refreshAccount(){
   state.spaceId = spaceInfo?.space_id || null;
   persist();
   $("spaceGate").hidden = Boolean(state.spaceId);
-  $("spaceHomeStatus").hidden = !currentUser;
+  $("spaceHomeStatus").hidden = !currentUser || Boolean(state.spaceId);
   $("appShell").classList.toggle("space-onboarding", !state.spaceId);
   if(state.spaceId){
     const members=Number(spaceInfo.member_count||1);
@@ -542,8 +542,11 @@ async function refreshAccount(){
     setStatus("Общее пространство подключено. Код приглашения доступен в блоке аккаунта.");
     $("createSpaceForm").hidden = true;
     $("joinSpaceForm").hidden = true;
+    setStatus("Общее пространство найдено. Загружаем историю сообщений…");
+    if(!currentUser || !state.spaceId) throw new Error("Не удалось определить аккаунт или ID общего пространства перед загрузкой чата.");
     await loadRemoteData();
     if(!isCurrentRefresh()) return;
+    setStatus("Чат подключён. Проверяем остальные данные пространства…");
     await loadProfiles();
     if(!isCurrentRefresh()) return;
     $("chatPartnerStatus").textContent=members>=2?"Приватный диалог · 2 участника":"Ты пока один здесь · ждём второго участника";
