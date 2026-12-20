@@ -100,33 +100,59 @@ function renderMoments(){
   root.innerHTML = state.moments.map(item => '<article class="moment-card">'+(item.photoUrl?'<img class="moment-photo" loading="lazy" src="'+escapeHTML(item.photoUrl)+'" alt="'+escapeHTML(item.photoName||item.title)+'">':"")+'<h2>'+escapeHTML(item.title)+'</h2><p>'+escapeHTML(item.note || "")+'</p><time>'+escapeHTML(item.date || "")+'</time></article>').join("");
 }
 function renderNames(){
-  const own = state.profiles.find(profile => profile.user_id === currentUser?.id);
-  const partner = state.profiles.find(profile => profile.user_id !== currentUser?.id);
-  const ownName = own?.display_name || state.names[0] || "Я";
-  const partnerName = partner?.display_name || "Она";
-  $("chatTitle").textContent = partnerName;
-  $("chatPartnerAvatar").textContent = partnerName.trim().charAt(0).toUpperCase() || "♡";
-  $("nameOne").value = ownName;
-  $("statusOne").value = own?.status || "";
-  $("nameTwo").textContent = partnerName;
-  $("statusTwo").textContent = partner?.status || "Пока не заполнила профиль";
-  $("avatarOne").textContent = ownName.trim().charAt(0).toUpperCase() || "Я";
-  $("avatarTwo").textContent = partnerName.trim().charAt(0).toUpperCase() || "♡";
+  const own=state.profiles.find(profile=>profile.user_id===currentUser?.id),partner=state.profiles.find(profile=>profile.user_id!==currentUser?.id);
+  const ownName=own?.display_name||state.names[0]||"Я",partnerName=partner?.display_name||"Она";
+  $("chatTitle").textContent=partnerName;$("chatPartnerAvatar").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";
+  $("nameOne").value=ownName;$("statusOne").value=own?.status||"";$("nameTwo").textContent=partnerName;$("statusTwo").textContent=partner?.status||"Пока не заполнила профиль";
+  $("avatarOne").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";$("avatarTwo").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";
+  $("profileNamePreview").textContent=ownName;$("profileStatusPreview").textContent=own?.status||"";$("profileAvatarFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";
+  $("profileEditorNamePreview").textContent=ownName;$("profileEditorStatusPreview").textContent=own?.status||"";$("profileEditorAvatarFallback").textContent=$("profileAvatarFallback").textContent;
+  $("profileNameInput").value=ownName;$("profileStatusInput").value=own?.status||"";
+  $("profileGlassOpacity").value=Math.round(Number(own?.glass_opacity??0.22)*100);$("profileGlassBlur").value=Number(own?.glass_blur??22);
+  $("profileGlassOpacityValue").textContent=$("profileGlassOpacity").value+"%";$("profileGlassBlurValue").textContent=$("profileGlassBlur").value+" px";
+  setProfileImage($("profileAvatarImage"),own?.avatar_url,$("profileAvatarFallback"));setProfileImage($("profileEditorAvatarImage"),own?.avatar_url,$("profileEditorAvatarFallback"));
+  const mainBg=own?.profile_background_url?'linear-gradient(180deg,rgba(7,8,14,.08),rgba(7,8,14,.7)),url("'+own.profile_background_url+'")':'radial-gradient(ellipse at 20% 0%,rgba(126,104,190,.35),transparent 48%),linear-gradient(145deg,#242338,#10121b 62%,#08090e)';
+  $("profileUniverse").style.backgroundImage=mainBg;$("profileEditorPreview").style.backgroundImage=mainBg;
+  const glassImage=own?.glass_background_url?'url("'+own.glass_background_url+'")':'none',opacity=Number(own?.glass_opacity??0.22),blur=Number(own?.glass_blur??22);
+  [$("profileGlassCard"),$("profileEditorGlass")].forEach(node=>{node.style.setProperty("--profile-glass-image",glassImage);node.style.setProperty("--profile-glass-opacity",String(opacity));node.style.setProperty("--profile-glass-blur",blur+"px");});
+  $("partnerProfileCard").hidden=!partner;
+  if(partner){$("partnerProfileName").textContent=partnerName;$("partnerProfileStatus").textContent=partner.status||"";$("partnerProfileFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("partnerProfileAvatar"),partner.avatar_url,$("partnerProfileFallback"));}
+  updateProfilePreview();
+}
+function setProfileImage(image,url,fallback){if(url){image.src=url;image.hidden=false;fallback.hidden=true;}else{image.removeAttribute("src");image.hidden=true;fallback.hidden=false;}}
+const profileFiles={avatar:null,background:null,glass:null},profileObjectUrls={avatar:"",background:"",glass:""};
+function updateProfilePreview(){
+  const own=state.profiles.find(profile=>profile.user_id===currentUser?.id),name=$("profileNameInput").value.trim()||"Я",status=$("profileStatusInput").value.trim();
+  $("profileNamePreview").textContent=name;$("profileStatusPreview").textContent=status;$("profileEditorNamePreview").textContent=name;$("profileEditorStatusPreview").textContent=status;
+  $("profileAvatarFallback").textContent=name.charAt(0).toUpperCase();$("profileEditorAvatarFallback").textContent=name.charAt(0).toUpperCase();
+  const avatarUrl=profileObjectUrls.avatar||own?.avatar_url||"";setProfileImage($("profileAvatarImage"),avatarUrl,$("profileAvatarFallback"));setProfileImage($("profileEditorAvatarImage"),avatarUrl,$("profileEditorAvatarFallback"));
+  const mainUrl=profileObjectUrls.background||own?.profile_background_url||"",mainBg=mainUrl?'linear-gradient(180deg,rgba(7,8,14,.08),rgba(7,8,14,.7)),url("'+mainUrl+'")':'radial-gradient(ellipse at 20% 0%,rgba(126,104,190,.35),transparent 48%),linear-gradient(145deg,#242338,#10121b 62%,#08090e)';
+  $("profileUniverse").style.backgroundImage=mainBg;$("profileEditorPreview").style.backgroundImage=mainBg;
+  const glassUrl=profileObjectUrls.glass||own?.glass_background_url||"",glassImage=glassUrl?'url("'+glassUrl+'")':'none',opacity=Number($("profileGlassOpacity").value)/100,blur=Number($("profileGlassBlur").value);
+  [$("profileGlassCard"),$("profileEditorGlass")].forEach(node=>{node.style.setProperty("--profile-glass-image",glassImage);node.style.setProperty("--profile-glass-opacity",String(opacity));node.style.setProperty("--profile-glass-blur",blur+"px");});
+  $("profileGlassOpacityValue").textContent=Math.round(opacity*100)+"%";$("profileGlassBlurValue").textContent=blur+" px";
+}
+function openProfileEditor(open){
+  $("profileEditor").hidden=!open;$("profileEditToggle").hidden=open;
+  if(open){$("profileNameInput").value=$("nameOne").value;$("profileStatusInput").value=$("statusOne").value;updateProfilePreview();$("profileEditor").scrollIntoView({behavior:"smooth",block:"start"});}
+  else{
+    for(const key of Object.keys(profileFiles)){profileFiles[key]=null;const input=key==="avatar"?"profileAvatarFile":key==="background"?"profileBackgroundFile":"glassBackgroundFile";const label=key==="avatar"?"profileAvatarFileName":key==="background"?"profileBackgroundFileName":"glassBackgroundFileName";$(input).value="";$(label).textContent="Не выбрана";if(profileObjectUrls[key])URL.revokeObjectURL(profileObjectUrls[key]);profileObjectUrls[key]="";}
+    const own=state.profiles.find(profile=>profile.user_id===currentUser?.id);$("profileNameInput").value=own?.display_name||state.names[0]||"Я";$("profileStatusInput").value=own?.status||"";$("profileGlassOpacity").value=Math.round(Number(own?.glass_opacity??0.22)*100);$("profileGlassBlur").value=Number(own?.glass_blur??22);updateProfilePreview();
+  }
 }
 async function loadProfiles(){
-  if(!supabase || !currentUser || !state.spaceId) return;
-  const {data,error}=await supabase.from("space_profiles")
-    .select("user_id,display_name,status,updated_at")
-    .eq("space_id",state.spaceId);
-  if(error) throw error;
-  state.profiles=data||[];
-  if(!state.profiles.some(profile=>profile.user_id===currentUser.id)){
-    const {data:created,error:createError}=await supabase.from("space_profiles")
-      .insert({user_id:currentUser.id,space_id:state.spaceId,display_name:"Я",status:""})
-      .select("user_id,display_name,status,updated_at").single();
-    if(createError) throw createError;
-    state.profiles.push(created);
+  if(!supabase||!currentUser||!state.spaceId)return;
+  const columns="user_id,display_name,status,updated_at,avatar_path,profile_background_path,glass_background_path,glass_opacity,glass_blur";
+  const {data,error}=await supabase.from("space_profiles").select(columns).eq("space_id",state.spaceId);if(error)throw error;
+  const profiles=data||[];
+  if(!profiles.some(profile=>profile.user_id===currentUser.id)){
+    const {data:created,error:createError}=await supabase.from("space_profiles").insert({user_id:currentUser.id,space_id:state.spaceId,display_name:"Я",status:""}).select(columns).single();
+    if(createError)throw createError;profiles.push(created);
   }
+  state.profiles=await Promise.all(profiles.map(async profile=>{
+    const signed=async path=>{if(!path)return "";const {data:signedData,error:signedError}=await supabase.storage.from("only-us-media").createSignedUrl(path,3600);return signedError?"":signedData?.signedUrl||"";};
+    return {...profile,avatar_url:await signed(profile.avatar_path),profile_background_url:await signed(profile.profile_background_path),glass_background_url:await signed(profile.glass_background_path)};
+  }));
   renderNames();
 }
 function showView(target){
@@ -957,26 +983,51 @@ $("momentForm").addEventListener("submit",async event=>{
   $("momentTitle").value="";$("momentNote").value="";$("momentPhotoInput").value="";selectedMomentPhoto=null;$("momentPhotoPreview").hidden=true;
 });
 $("saveProfiles").addEventListener("click",async()=>{
-  const display_name=$("nameOne").value.trim()||"Я";
-  const status=$("statusOne").value.trim();
-  if(supabase && currentUser && state.spaceId){
-    const {data,error}=await supabase.from("space_profiles")
-      .upsert({user_id:currentUser.id,space_id:state.spaceId,display_name,status},{onConflict:"user_id"})
-      .select("user_id,display_name,status,updated_at").single();
+  const display_name=$("nameOne").value.trim()||"Я",status=$("statusOne").value.trim();
+  if(supabase&&currentUser&&state.spaceId){
+    const {error}=await supabase.from("space_profiles").upsert({user_id:currentUser.id,space_id:state.spaceId,display_name,status},{onConflict:"user_id"});
     if(error){setStatus("Не удалось сохранить профиль: "+error.message);return;}
-    state.profiles=state.profiles.filter(profile=>profile.user_id!==currentUser.id);
-    state.profiles.push(data);
-    renderNames();
-    setStatus("Профиль сохранён и доступен второму участнику.");
-  } else {
-    state.names[0]=display_name;
-    persist();
-    $("avatarOne").textContent=display_name.charAt(0).toUpperCase()||"Я";
-    $("profileHint").textContent="Имя сохранено на этом устройстве. Чтобы поделиться профилем, сначала подключи общее пространство.";
-  }
-  $("saveProfiles").textContent="Сохранено";
-  setTimeout(()=>$("saveProfiles").textContent="Сохранить мой профиль",1400);
+    await loadProfiles();setStatus("Профиль сохранён и доступен второму участнику.");
+  }else{state.names[0]=display_name;persist();$("avatarOne").textContent=display_name.charAt(0).toUpperCase()||"Я";$("profileHint").textContent="Имя сохранено на этом устройстве. Чтобы поделиться профилем, сначала подключи общее пространство.";}
+  $("saveProfiles").textContent="Сохранено";setTimeout(()=>$("saveProfiles").textContent="Сохранить мой профиль",1400);
 });
+
+
+// ONLY-US personal profile editor: independent media layers per account.
+function validateProfileImage(file){return Boolean(file&&["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)&&file.size<=15*1024*1024);}
+function setProfileFile(kind,inputId,labelId){
+  const file=$(inputId).files?.[0]||null;if(!file){profileFiles[kind]=null;$(labelId).textContent="Не выбрана";return;}
+  if(!validateProfileImage(file)){setStatus("Выбери JPG, PNG, WEBP или GIF размером до 15 МБ.");$(inputId).value="";profileFiles[kind]=null;$(labelId).textContent="Не выбрана";return;}
+  profileFiles[kind]=file;$(labelId).textContent=file.name;if(profileObjectUrls[kind])URL.revokeObjectURL(profileObjectUrls[kind]);profileObjectUrls[kind]=URL.createObjectURL(file);updateProfilePreview();
+}
+$("profileEditToggle").addEventListener("click",()=>openProfileEditor(true));$("profileCancelButton").addEventListener("click",()=>openProfileEditor(false));
+["profileNameInput","profileStatusInput","profileGlassOpacity","profileGlassBlur"].forEach(id=>$(id).addEventListener("input",updateProfilePreview));
+$("profileAvatarFile").addEventListener("change",()=>setProfileFile("avatar","profileAvatarFile","profileAvatarFileName"));
+$("profileBackgroundFile").addEventListener("change",()=>setProfileFile("background","profileBackgroundFile","profileBackgroundFileName"));
+$("glassBackgroundFile").addEventListener("change",()=>setProfileFile("glass","glassBackgroundFile","glassBackgroundFileName"));
+$("profileSaveButton").addEventListener("click",async()=>{
+  if(!supabase||!currentUser||!state.spaceId){$("profileEditorStatus").textContent="Сначала подключись к общему пространству.";return;}
+  const button=$("profileSaveButton");button.disabled=true;$("profileEditorStatus").textContent="Сохраняем профиль и фотографии…";
+  const own=state.profiles.find(profile=>profile.user_id===currentUser.id)||{},paths={avatar:own.avatar_path||null,background:own.profile_background_path||null,glass:own.glass_background_path||null},uploaded=[];
+  let profileCommitted=false;
+  try{
+    for(const [kind,file] of Object.entries(profileFiles)){
+      if(!file)continue;const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";
+      const path=state.spaceId+"/"+currentUser.id+"/profiles/"+kind+"-"+crypto.randomUUID()+"."+ext;
+      const {error:uploadError}=await supabase.storage.from("only-us-media").upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;uploaded.push(path);paths[kind]=path;
+    }
+    const payload={user_id:currentUser.id,space_id:state.spaceId,display_name:$("profileNameInput").value.trim()||"Я",status:$("profileStatusInput").value.trim(),avatar_path:paths.avatar,profile_background_path:paths.background,glass_background_path:paths.glass,glass_opacity:Number($("profileGlassOpacity").value)/100,glass_blur:Number($("profileGlassBlur").value),updated_at:new Date().toISOString()};
+    const {error}=await supabase.from("space_profiles").upsert(payload,{onConflict:"user_id"});if(error)throw error;profileCommitted=true;
+    $("nameOne").value=payload.display_name;$("statusOne").value=payload.status;await loadProfiles();
+    for(const key of Object.keys(profileFiles)){profileFiles[key]=null;const input=key==="avatar"?"profileAvatarFile":key==="background"?"profileBackgroundFile":"glassBackgroundFile",label=key==="avatar"?"profileAvatarFileName":key==="background"?"profileBackgroundFileName":"glassBackgroundFileName";$(input).value="";$(label).textContent="Не выбрана";if(profileObjectUrls[key])URL.revokeObjectURL(profileObjectUrls[key]);profileObjectUrls[key]="";}
+    openProfileEditor(false);$("profileEditorStatus").textContent="Профиль сохранён. Второй участник увидит обновления.";setStatus("Профиль и оформление сохранены.");
+  }catch(error){
+    if(uploaded.length&&!profileCommitted)await supabase.storage.from("only-us-media").remove(uploaded);
+    $("profileEditorStatus").textContent=profileCommitted?"Профиль сохранён, но не удалось обновить предпросмотр: "+(error.message||"ошибка"):"Не удалось сохранить: "+(error.message||"ошибка загрузки");
+    setStatus("Не удалось сохранить профиль: "+(error.message||"ошибка загрузки"));
+  }finally{button.disabled=false;}
+});
+
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
