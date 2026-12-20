@@ -1151,3 +1151,57 @@ body{min-height:100svh}
 .app-shell .bottom-nav .nav-button.active .nav-icon{
   filter:none!important;
 }
+
+
+/* v54: rebuild the chat's vertical sizing without zero-height flex bases. */
+.app-shell{
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+}
+#mainContent{
+  display:flex;
+  flex:1 1 0%;
+  flex-direction:column;
+  height:auto!important;
+  min-height:0;
+  overflow:hidden;
+}
+#mainContent>#view-chat.active{
+  display:flex!important;
+  flex:1 1 0%;
+  flex-direction:column;
+  width:100%;
+  height:auto!important;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+  padding-top:clamp(10px,2vh,20px);
+  padding-bottom:0;
+}
+#view-chat>.conversation-header,
+#view-chat>.chat-notice,
+#view-chat>.attachment-preview,
+#view-chat>.record-tools,
+#view-chat>.record-preview,
+#view-chat>.composer,
+#view-chat>.call-panel{
+  flex:0 0 auto;
+}
+#view-chat>.messages{
+  display:flex;
+  flex:1 1 0%;
+  height:auto!important;
+  min-height:100px;
+  max-height:none;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+#view-chat>.messages::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
