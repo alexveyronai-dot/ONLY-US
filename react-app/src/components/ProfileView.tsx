@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { uploadResumable } from "../lib/uploads";
 type Profile = { user_id: string; display_name: string; status: string; avatar_path: string | null; profile_background_path: string | null; glass_background_path: string | null; glass_opacity: number; glass_blur: number };
 type ProfileViewModel = Profile & { avatarUrl: string; backgroundUrl: string; glassUrl: string };
 type Props = { spaceId: string; user: User };
@@ -82,8 +83,7 @@ export default function ProfileView({ spaceId, user }: Props) {
         const file = files[kind]; if (!file) continue;
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = spaceId + "/" + user.id + "/profiles/" + kind + "-" + crypto.randomUUID() + "-" + safeName;
-        const { error } = await supabase.storage.from("only-us-media").upload(path, file, { upsert: false, contentType: file.type });
-        if (error) throw error;
+        await uploadResumable(file, path);
         uploaded.push(path); paths[kind] = path;
       }
       const payload = {
