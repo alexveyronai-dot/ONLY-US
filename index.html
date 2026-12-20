@@ -7,7 +7,7 @@
   <meta name="description" content="ONLY US — приватное пространство для двоих">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./cat.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=56">
+  <link rel="stylesheet" href="./style.css?v=57">
   <title>ONLY US</title>
 </head>
 <body>
@@ -172,13 +172,25 @@
         <div class="gallery-grid" id="galleryGrid" data-custom-target="gallery"></div>
       </section>
 
-      <section class="view" id="view-us" aria-labelledby="usTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">ДВА ЧЕЛОВЕКА · ОДНО МЕСТО</p>
-            <h1 id="usTitle">Мы.</h1>
-          </div>
-        </div>
+      <section class="view profile-view" id="view-us" aria-labelledby="usTitle">
+        <div class="profile-page-heading"><div><p class="eyebrow">ТВОЯ ЛИЧНАЯ ВСЕЛЕННАЯ</p><h1 id="usTitle">Профиль.</h1></div><button class="outline-button profile-edit-trigger" id="profileEditToggle" type="button">Изменить</button></div>
+        <article class="profile-universe" id="profileUniverse">
+          <div class="profile-glass-card" id="profileGlassCard"><div class="profile-avatar-frame"><img id="profileAvatarImage" alt="Аватар профиля" hidden><span id="profileAvatarFallback">Я</span></div><h2 id="profileNamePreview">Я</h2><p id="profileStatusPreview"></p><span class="profile-glass-caption">ONLY-US · PERSONAL SPACE</span></div>
+          <div class="profile-universe-footer"><span>ТВОЁ ПРОСТРАНСТВО</span><span>✧</span></div>
+        </article>
+        <article class="partner-profile-card" id="partnerProfileCard" hidden><div class="partner-profile-avatar"><img id="partnerProfileAvatar" alt="Аватар второго участника" hidden><span id="partnerProfileFallback">♡</span></div><div><p class="eyebrow">ВТОРОЙ УЧАСТНИК</p><strong id="partnerProfileName">Она</strong><p id="partnerProfileStatus">Пока не заполнила профиль</p></div></article>
+        <section class="profile-editor" id="profileEditor" hidden aria-label="Редактирование профиля">
+          <div class="profile-editor-heading"><div><p class="eyebrow">PERSONALIZATION</p><h2>Настроить профиль.</h2></div><button class="text-button" id="profileCancelButton" type="button">Закрыть</button></div>
+          <div class="profile-editor-preview" id="profileEditorPreview"><div class="profile-editor-glass" id="profileEditorGlass"><div class="profile-editor-avatar"><img id="profileEditorAvatarImage" alt="" hidden><span id="profileEditorAvatarFallback">Я</span></div><strong id="profileEditorNamePreview">Я</strong><small id="profileEditorStatusPreview"></small></div></div>
+          <label class="profile-editor-field"><span>Имя</span><input id="profileNameInput" type="text" maxlength="40" placeholder="Как тебя называть"></label>
+          <label class="profile-editor-field"><span>Статус</span><input id="profileStatusInput" type="text" maxlength="80" placeholder="Твой статус"></label>
+          <div class="profile-editor-group"><div><strong>Основной фон</strong><small>Фотография за всей композицией</small></div><label class="profile-file-button" for="profileBackgroundFile">Выбрать фотографию</label><input id="profileBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><small id="profileBackgroundFileName" class="profile-file-name">Не выбрана</small></div>
+          <div class="profile-editor-group"><div><strong>Фон за стеклом</strong><small>Отдельная фотография внутри стеклянного слоя</small></div><label class="profile-file-button" for="glassBackgroundFile">Выбрать фотографию</label><input id="glassBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><small id="glassBackgroundFileName" class="profile-file-name">Не выбрана</small></div>
+          <div class="profile-editor-group"><div><strong>Аватарка</strong><small>Отдельное изображение профиля</small></div><label class="profile-file-button" for="profileAvatarFile">Выбрать аватарку</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden><small id="profileAvatarFileName" class="profile-file-name">Не выбрана</small></div>
+          <label class="profile-range-field"><span><strong>Прозрачность стекла</strong><output id="profileGlassOpacityValue">22%</output></span><input id="profileGlassOpacity" type="range" min="8" max="65" value="22"></label>
+          <label class="profile-range-field"><span><strong>Размытие</strong><output id="profileGlassBlurValue">22 px</output></span><input id="profileGlassBlur" type="range" min="0" max="40" value="22"></label>
+          <button class="outline-button profile-save-button" id="profileSaveButton" type="button">Сохранить оформление</button><p class="profile-editor-note" id="profileEditorStatus" role="status" aria-live="polite">Изменения увидит второй участник, а его профиль останется отдельным.</p>
+        </section>
       </section>
 
       <section class="view settings-view" id="view-settings" aria-labelledby="settingsTitle">
@@ -425,6 +437,6 @@
       },15000);
     })();
   </script>
-  <script type="module" src="./app.js?v=44"></script>
+  <script type="module" src="./app.js?v=45"></script>
 </body>
 </html>
