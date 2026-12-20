@@ -30,6 +30,8 @@ export default function SettingsView({ onOpenLab }: Props) {
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(settings));
     const root = document.documentElement;
+    const fonts: Record<string, string> = { system: "system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif", inter: "Inter,system-ui,sans-serif", serif: "Georgia,Times New Roman,serif", mono: "ui-monospace,SFMono-Regular,Consolas,monospace" };
+    root.style.setProperty("--app-font-family", fonts[settings.fontFamily] || fonts.system);
     root.style.setProperty("--app-bg", settings.bg);
     root.style.setProperty("--app-fg", settings.fg);
     root.style.setProperty("--app-line", settings.line);
