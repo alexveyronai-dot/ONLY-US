@@ -14,7 +14,8 @@ type MessageRow = {
   attachment_name: string | null; attachment_size: number | null;
   edited_at?: string | null; reply_to_id?: string | null; pinned_at?: string | null; deleted_at?: string | null;
 };
-type Message = MessageRow & { mediaUrl: string; reactions: Reaction[] };
+type Receipt = { message_id: string; user_id: string; delivered_at: string | null; read_at: string | null };
+type Message = MessageRow & { mediaUrl: string; reactions: Reaction[]; receipts: Receipt[] };
 type Partner = { display_name: string; status: string; avatarUrl: string };
 type Props = { spaceId: string; memberCount: number; user: User; onOpenPartner?: () => void };
 const EMOJI = ["❤️", "😂", "🥺", "🔥"];
@@ -61,18 +62,27 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
       setPartner({ display_name: partnerResult.data.display_name, status: partnerResult.data.status, avatarUrl });
     } else setPartner(null);
     const ids = rows.map(row => row.id);
-    const { data: reactionRows } = ids.length
-      ? await supabase.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id", ids)
-      : { data: [] as Reaction[] };
+    const [reactionResult, receiptResult] = await Promise.all([
+      ids.length ? supabase.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id", ids) : Promise.resolve({ data: [] as Reaction[] }),
+      ids.length ? db.from("message_receipts").select("message_id,user_id,delivered_at,read_at").in("message_id", ids) : Promise.resolve({ data: [] as Receipt[] })
+    ]);
+    const reactionRows = reactionResult.data;
+    const receiptRows = receiptResult.data ?? [];
     const mapped = await Promise.all(rows.map(async row => {
       let mediaUrl = "";
       if (row.attachment_path) {
         const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path, 3600);
         mediaUrl = signed?.signedUrl ?? "";
       }
-      return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id) } as Message;
+      return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id),
+        receipts: receiptRows.filter((item: Receipt) => item.message_id === row.id) } as Message;
     }));
     setMessages(mapped);
+    const incoming = mapped.filter(row => row.user_id !== user.id && !row.deleted_at);
+    if (incoming.length) {
+      const now = new Date().toISOString();
+      await db.from("message_receipts").upsert(incoming.map(row => ({ message_id: row.id, space_id: spaceId, user_id: user.id, delivered_at: now, read_at: now })), { onConflict: "message_id,user_id" });
+    }
     setStatus(mapped.length ? "" : "Здесь начнётся ваша переписка.");
   }, [spaceId, user.id]);
 
@@ -85,6 +95,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     const channel = supabase.channel("react-chat-" + spaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter: "space_id=eq." + spaceId }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_receipts", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .subscribe();
     return () => {
@@ -282,7 +293,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         {message.attachment_type === "audio" && message.mediaUrl && <audio className="message-attachment-audio" src={message.mediaUrl} controls preload="metadata" />}
         {message.content && message.content !== message.attachment_name && <p>{message.content}</p>}
         </>}
-        <div className="message-meta"><time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>{message.edited_at && <small>изменено</small>}</div>
+        <div className="message-meta"><time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>{message.edited_at && <small>изменено</small>}{message.user_id === user.id && !message.deleted_at && <small>{message.receipts.some(item => item.read_at) ? "Прочитано" : message.receipts.some(item => item.delivered_at) ? "Доставлено" : "Отправлено"}</small>}</div>
         <div className="message-actions">
           <button type="button" onClick={() => { setReplyTo(message); setEditingMessage(null); }} aria-label="Ответить">↩</button>
           {message.user_id === user.id && !message.deleted_at && <button type="button" onClick={() => { setEditingMessage(message); setReplyTo(null); setDraft(message.content); }} aria-label="Редактировать">✎</button>}
