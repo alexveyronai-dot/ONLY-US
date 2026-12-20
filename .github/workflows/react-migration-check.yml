@@ -46,4 +46,4 @@ jobs:
         if: always()
         run: |
           npm audit --json > audit-report.json || true
-          node -e "const a=require(\u0027./audit-report.json\u0027); console.log(\u0027Audit summary:\u0027, JSON.stringify(a.metadata?.vulnerabilities || {})); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));"
+          node -e 'const a=require("./audit-report.json"); console.log("Audit summary:", JSON.stringify(a.metadata?.vulnerabilities || {})); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));'
