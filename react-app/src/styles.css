@@ -224,3 +224,9 @@ html[data-showNav="off"] .bottom-nav button span { font-size: 17px; }
 .lab-bubble p { margin: 0; color: #fff; font-size: 11px; line-height: 1.5; }
 .lab-bubble small { display: block; margin-top: 5px; color: #ffffff8c; font-size: 8px; }
 .lab-view .chat-composer { padding: 0; border: 0; }
+
+.chat-person { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.chat-partner-avatar { flex: 0 0 42px; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border: 1px solid #ffffff30; border-radius: 50%; background: #ffffff12; color: #e7dff3; font-size: 18px; }
+.chat-partner-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.chat-person > div:last-child { min-width: 0; }
+.chat-person h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
