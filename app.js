@@ -76,7 +76,7 @@ function renderMessages(){
       const mineReaction=users.some(reaction=>reaction.emoji===emoji&&reaction.user_id===currentUser?.id);
       return '<button class="reaction-button'+(mineReaction?' selected':'')+'" type="button" data-message-id="'+escapeHTML(item.id||"")+'" data-emoji="'+emoji+'" aria-label="Реакция '+emoji+'">'+emoji+(count?' <span>'+count+'</span>':'')+'</button>';
     }).join("");
-    const senderLine=mine?'':'<p class="message-sender">'+escapeHTML(sender?.display_name||"Она")+'</p>';
+    const senderName=sender?.display_name||"Она";const senderAvatar=sender?.avatar_url?'<img class="message-sender-avatar" src="'+escapeHTML(sender.avatar_url)+'" alt="">':'<span class="message-sender-avatar-fallback">'+escapeHTML(senderName.trim().charAt(0).toUpperCase()||"♡")+'</span>';const senderLine=mine?'':'<p class="message-sender">'+senderAvatar+'<span>'+escapeHTML(senderName)+'</span></p>';
     const caption=item.text?'<div class="message-caption">'+escapeHTML(item.text)+'</div>':'';
     return '<article class="message '+(mine?'mine':'theirs')+'">'+senderLine+caption+media+'<time>'+escapeHTML(item.time||"")+'</time><div class="message-reactions">'+reactions+'</div></article>';
   }).join("");
@@ -102,9 +102,9 @@ function renderMoments(){
 function renderNames(){
   const own=state.profiles.find(profile=>profile.user_id===currentUser?.id),partner=state.profiles.find(profile=>profile.user_id!==currentUser?.id);
   const ownName=own?.display_name||state.names[0]||"Я",partnerName=partner?.display_name||"Она";
-  $("chatTitle").textContent=partnerName;$("chatPartnerAvatar").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";
+  $("chatTitle").textContent=partnerName;$("chatPartnerAvatarFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("chatPartnerAvatarImage"),partner?.avatar_url,$("chatPartnerAvatarFallback"));$("profileShortcutFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("profileShortcutImage"),own?.avatar_url,$("profileShortcutFallback"));
   $("nameOne").value=ownName;$("statusOne").value=own?.status||"";$("nameTwo").textContent=partnerName;$("statusTwo").textContent=partner?.status||"Пока не заполнила профиль";
-  $("avatarOne").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";$("avatarTwo").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";
+  $("avatarOneFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";$("avatarTwoFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("avatarOneImage"),own?.avatar_url,$("avatarOneFallback"));setProfileImage($("avatarTwoImage"),partner?.avatar_url,$("avatarTwoFallback"));
   $("profileNamePreview").textContent=ownName;$("profileStatusPreview").textContent=own?.status||"";$("profileAvatarFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";
   $("profileEditorNamePreview").textContent=ownName;$("profileEditorStatusPreview").textContent=own?.status||"";$("profileEditorAvatarFallback").textContent=$("profileAvatarFallback").textContent;
   $("profileNameInput").value=ownName;$("profileStatusInput").value=own?.status||"";
