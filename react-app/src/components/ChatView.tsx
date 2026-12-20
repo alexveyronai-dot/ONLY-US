@@ -1,41 +1,183 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
-type Message = { id: string; content: string; created_at: string; user_id: string };
+
+type Reaction = { id: string; message_id: string; user_id: string; emoji: string };
+type MessageRow = {
+  id: string; content: string; created_at: string; user_id: string;
+  attachment_path: string | null; attachment_type: string | null;
+  attachment_name: string | null; attachment_size: number | null;
+};
+type Message = MessageRow & { mediaUrl: string; reactions: Reaction[] };
 type Props = { spaceId: string; memberCount: number; user: User };
+const EMOJI = ["❤️", "😂", "🥺", "🔥"];
+const MAX_FILE = 50 * 1024 * 1024;
 
 export default function ChatView({ spaceId, memberCount, user }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [recordMode, setRecordMode] = useState<"audio" | "video">("audio");
+  const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Загружаем переписку…");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("messages").select("id,content,created_at,user_id").eq("space_id", spaceId).order("created_at", { ascending: true }).limit(300);
+    const { data, error } = await supabase.from("messages")
+      .select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size")
+      .eq("space_id", spaceId).order("created_at", { ascending: true }).limit(300);
     if (error) { setStatus("Не удалось загрузить чат: " + error.message); return; }
-    setMessages(data ?? []); setStatus(data?.length ? "" : "Здесь начнётся ваша переписка.");
+    const rows = (data ?? []) as MessageRow[];
+    const ids = rows.map(row => row.id);
+    const { data: reactionRows } = ids.length
+      ? await supabase.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id", ids)
+      : { data: [] as Reaction[] };
+    const mapped = await Promise.all(rows.map(async row => {
+      let mediaUrl = "";
+      if (row.attachment_path) {
+        const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path, 3600);
+        mediaUrl = signed?.signedUrl ?? "";
+      }
+      return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id) };
+    }));
+    setMessages(mapped);
+    setStatus(mapped.length ? "" : "Здесь начнётся ваша переписка.");
   }, [spaceId]);
+
   useEffect(() => {
     void load();
-    const channel = supabase.channel("react-chat-" + spaceId).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    const channel = supabase.channel("react-chat-" + spaceId)
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter: "space_id=eq." + spaceId }, () => { void load(); })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+      recorderRef.current?.stop();
+      streamRef.current?.getTracks().forEach(track => track.stop());
+    };
   }, [load, spaceId]);
-  async function send(event: FormEvent) {
-    event.preventDefault(); const text = draft.trim(); if (!text || busy) return;
-    setBusy(true); setDraft("");
-    const { error } = await supabase.from("messages").insert({ space_id: spaceId, user_id: user.id, content: text });
-    if (error) { setDraft(text); setStatus("Не удалось отправить сообщение: " + error.message); }
-    else setStatus("");
-    setBusy(false);
+
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+  }, [messages.length]);
+
+  async function uploadAndSend(content: string, attachment: File | null) {
+    let path: string | null = null;
+    let type: "image" | "video" | "audio" | null = null;
+    if (attachment) {
+      if (attachment.size > MAX_FILE) throw new Error("Файл больше 50 МБ.");
+      if (attachment.type.startsWith("image/")) type = "image";
+      else if (attachment.type.startsWith("video/")) type = "video";
+      else if (attachment.type.startsWith("audio/")) type = "audio";
+      else throw new Error("Этот формат файла не поддерживается.");
+      const ext = (attachment.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
+      path = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext;
+      const { error } = await supabase.storage.from("only-us-media").upload(path, attachment, { contentType: attachment.type, upsert: false });
+      if (error) throw error;
+    }
+    const { error } = await supabase.from("messages").insert({
+      space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",
+      attachment_path: path, attachment_type: type, attachment_name: attachment?.name ?? null,
+      attachment_size: attachment?.size ?? null
+    });
+    if (error) {
+      if (path) await supabase.storage.from("only-us-media").remove([path]);
+      throw error;
+    }
   }
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const text = draft.trim();
+    if ((!text && !file) || busy) return;
+    setBusy(true); setStatus("Отправляем…");
+    try {
+      await uploadAndSend(text, file);
+      setDraft(""); setFile(null);
+      if (fileRef.current) fileRef.current.value = "";
+      setStatus("");
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Не удалось отправить сообщение.");
+    } finally { setBusy(false); }
+  }
+
+  async function toggleReaction(message: Message, emoji: string) {
+    const own = message.reactions.find(item => item.user_id === user.id && item.emoji === emoji);
+    const result = own
+      ? await supabase.from("message_reactions").delete().eq("id", own.id)
+      : await supabase.from("message_reactions").insert({ message_id: message.id, space_id: spaceId, user_id: user.id, emoji });
+    if (result.error) setStatus("Не удалось поставить реакцию: " + result.error.message);
+    else await load();
+  }
+
+  async function startRecording() {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("Запись не поддерживается этим браузером.");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: recordMode === "video" ? { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } } : false });
+      streamRef.current = stream; chunksRef.current = [];
+      const mime = recordMode === "video"
+        ? (["video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "")
+        : (["audio/webm;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "");
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recorderRef.current = recorder;
+      recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || (recordMode === "video" ? "video/webm" : "audio/webm") });
+        stream.getTracks().forEach(track => track.stop()); streamRef.current = null; setRecording(false);
+        if (blob.size) {
+          const ext = recordMode === "video" ? "webm" : "webm";
+          const recorded = new File([blob], (recordMode === "video" ? "video-circle-" : "voice-") + Date.now() + "." + ext, { type: blob.type });
+          setBusy(true); setStatus("Сохраняем запись…");
+          try { await uploadAndSend("", recorded); setStatus(""); await load(); }
+          catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось сохранить запись."); }
+          finally { setBusy(false); }
+        }
+      };
+      recorder.start(250); setRecording(true); setStatus(recordMode === "video" ? "Запись видеокружка идёт. Нажми ещё раз, чтобы отправить." : "Записываем голосовое. Нажми ещё раз, чтобы отправить.");
+      window.setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, recordMode === "video" ? 60000 : 120000);
+    } catch (error) {
+      streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null;
+      setStatus(error instanceof Error ? error.message : "Не удалось включить запись.");
+    }
+  }
+
   return <section className="chat-view">
-    <header className="chat-top"><div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>Наш диалог</h2><span>{memberCount < 2 ? "Ждём второго участника" : "Приватный диалог · 2 участника"}</span></div><span className="chat-online-dot" /></header>
-    <div className="chat-messages" aria-live="polite">
+    <header className="chat-top">
+      <div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>Наш диалог</h2><span>{memberCount < 2 ? "Ждём второго участника" : "Приватный диалог · 2 участника"}</span></div>
+      <span className="chat-online-dot" />
+    </header>
+    <div className="chat-messages" aria-live="polite" ref={listRef}>
       {messages.map(message => <article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")}>
-        <p>{message.content}</p><time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+        {message.attachment_type === "image" && message.mediaUrl && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-attachment-image" src={message.mediaUrl} alt={message.attachment_name || "Фото"} loading="lazy" /></a>}
+        {message.attachment_type === "video" && message.mediaUrl && <video className="message-attachment-video" src={message.mediaUrl} controls playsInline preload="metadata" />}
+        {message.attachment_type === "audio" && message.mediaUrl && <audio className="message-attachment-audio" src={message.mediaUrl} controls preload="metadata" />}
+        {message.content && message.content !== message.attachment_name && <p>{message.content}</p>}
+        <time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+        <div className="message-reactions">
+          {EMOJI.map(emoji => {
+            const count = message.reactions.filter(item => item.emoji === emoji).length;
+            const selected = message.reactions.some(item => item.user_id === user.id && item.emoji === emoji);
+            return <button key={emoji} className={selected ? "reaction selected" : "reaction"} onClick={() => void toggleReaction(message, emoji)} type="button" aria-label={"Реакция " + emoji}>{emoji}{count > 0 && <small>{count}</small>}</button>;
+          })}
+        </div>
       </article>)}
       {!messages.length && <p className="chat-empty">{status || "Здесь начнётся ваша переписка."}</p>}
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
-    <form className="chat-composer" onSubmit={send}><input value={draft} onChange={e => setDraft(e.target.value)} maxLength={2000} placeholder="Сообщение…" aria-label="Сообщение" /><button disabled={busy || !draft.trim()} type="submit">{busy ? "…" : "Отправить"}</button></form>
+    {file && <div className="attachment-chip"><span>{file.name} · {(file.size / 1024 / 1024).toFixed(1)} МБ</span><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }}>×</button></div>}
+    <form className="chat-composer" onSubmit={send}>
+      <input ref={fileRef} className="chat-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/wav,audio/aac" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+      <button className="composer-icon" type="button" onClick={() => fileRef.current?.click()} aria-label="Прикрепить файл">＋</button>
+      <input value={draft} onChange={e => setDraft(e.target.value)} maxLength={2000} placeholder="Сообщение…" aria-label="Сообщение" />
+      <button className="composer-icon" type="button" onClick={() => setRecordMode(mode => mode === "audio" ? "video" : "audio")} aria-label="Переключить голос или видеокружок">{recordMode === "audio" ? "◖" : "◉"}</button>
+      <button className={recording ? "record-button recording" : "record-button"} type="button" disabled={busy} onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} aria-label={recording ? "Остановить запись" : "Начать запись"}>{recording ? "■" : "●"}</button>
+      <button className="send-button" disabled={busy || (!draft.trim() && !file)} type="submit">{busy ? "…" : "➤"}</button>
+    </form>
   </section>;
 }
