@@ -180,7 +180,7 @@ export default function CallPanel({ spaceId, user }: Props) {
       </div>
       {(active || incoming) && <div className={"call-media " + (kind === "video" ? "video" : "audio")}>
         {kind === "video" && <><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></>}
-        {kind === "audio" && <><audio ref={remoteAudio} autoPlay /><audio ref={localVideo as unknown as React.RefObject<HTMLAudioElement>} autoPlay muted /></>}
+        {kind === "audio" && <audio ref={remoteAudio} autoPlay /> }
       </div>}
       {callStatus && <p role="status">{callStatus}</p>}
     </div>}
