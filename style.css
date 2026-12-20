@@ -1069,3 +1069,44 @@ body{min-height:100svh}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Responsive chat correction: remove the legacy viewport minimum from the flex layout. */
+.app-shell{height:100dvh;min-height:0;box-sizing:border-box}
+#mainContent{flex:1 1 0%;min-height:0;height:0}
+#mainContent>#view-chat.active{
+  flex:1 1 0%;
+  min-height:0;
+  height:100%;
+  max-height:100%;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+#view-chat>.messages{
+  flex:1 1 0%;
+  min-height:0;
+  height:0;
+  max-height:none;
+  box-sizing:border-box;
+  overflow-y:auto;
+  overflow-x:hidden;
+}
+#view-chat>.messages>.message{
+  display:block;
+  flex:0 0 auto;
+  width:fit-content;
+  min-width:0;
+  max-width:min(84%,620px);
+  box-sizing:border-box;
+  overflow:visible;
+}
+#view-chat .message-caption{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  overflow:visible;
+}
