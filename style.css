@@ -952,81 +952,65 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 .space-home-invite{margin-top:22px;padding:16px;border:1px solid var(--white);border-radius:14px;background:rgba(255,255,255,.06);max-width:440px}.space-home-invite .eyebrow{margin:0 0 10px}.space-home-invite-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.space-home-invite-row strong{font-size:clamp(22px,6vw,30px);letter-spacing:.12em;overflow-wrap:anywhere}.space-home-invite-row .outline-button{min-width:112px}.space-home-invite small{display:block;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.5}
 
 
-/* Mobile chat scrolling: keep the composer and navigation fixed while the message list scrolls. */
-@media(max-width:599px){
-  .app-shell:not(.space-onboarding){
-    height:100dvh;
-    min-height:0;
-    overflow:hidden;
-  }
-  .app-shell:not(.space-onboarding)>.topbar{flex:0 0 66px}
-  .app-shell:not(.space-onboarding)>#mainContent{
-    display:flex;
-    flex:1 1 auto;
-    flex-direction:column;
-    min-height:0;
-    overflow:hidden;
-  }
-  #view-chat.active{
-    flex:1 1 auto;
-    height:100%;
-    min-height:0;
-    overflow:hidden;
-  }
-  #view-chat .messages{
-    flex:1 1 0;
-    min-height:0;
-    max-height:none;
-    overflow-x:hidden;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior-y:contain;
-    touch-action:pan-y;
-  }
-}
 
-
-/* Final mobile chat layout: grid reserves a dedicated row for the composer. */
+/* Mobile chat layout: real flex column with a dedicated scrolling message region. */
 @media(max-width:599px){
   .app-shell:not(.space-onboarding){
     height:100dvh!important;
     min-height:0!important;
+    padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
     overflow:hidden!important;
   }
   .app-shell:not(.space-onboarding)>#mainContent{
     display:flex!important;
     flex:1 1 0!important;
+    flex-direction:column!important;
     min-height:0!important;
     height:0!important;
     overflow:hidden!important;
   }
-  #view-chat.active{
-    display:grid!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto!important;
+  .app-shell #view-chat.active{
+    display:flex!important;
+    flex:1 1 0!important;
+    flex-direction:column!important;
+    min-height:0!important;
+    height:100%!important;
+    padding-top:12px!important;
+    padding-bottom:8px!important;
+    overflow:hidden!important;
+  }
+  .app-shell #view-chat.active>.conversation-header,
+  .app-shell #view-chat.active>#chatNotice,
+  .app-shell #view-chat.active>.record-tools,
+  .app-shell #view-chat.active>.composer{
+    flex:0 0 auto!important;
+  }
+  .app-shell #view-chat.active>.messages{
+    display:flex!important;
     flex:1 1 0!important;
     min-height:0!important;
-    height:100%!important;
-    overflow:hidden!important;
-    align-content:stretch!important;
-  }
-  #view-chat .messages{
-    grid-row:3!important;
-    min-height:0!important;
-    height:100%!important;
+    height:auto!important;
     max-height:none!important;
-    overflow-y:auto!important;
     overflow-x:hidden!important;
+    overflow-y:auto!important;
     -webkit-overflow-scrolling:touch!important;
-    overscroll-behavior:contain!important;
+    overscroll-behavior-y:contain!important;
     touch-action:pan-y!important;
+    padding:12px 2px!important;
   }
-  #view-chat .composer{
-    grid-row:7!important;
+  .app-shell #view-chat.active>.record-tools{
+    margin:4px 0!important;
+  }
+  .app-shell #view-chat.active>.composer{
     position:relative!important;
     inset:auto!important;
-    align-self:end!important;
-    margin-top:6px!important;
-    flex:none!important;
+    margin:4px 0 0!important;
+  }
+  .app-shell #view-chat.active>.attachment-preview,
+  .app-shell #view-chat.active>.record-preview,
+  .app-shell #view-chat.active>.call-panel{
+    flex:0 0 auto!important;
+    max-height:25dvh!important;
+    overflow:auto!important;
   }
 }
