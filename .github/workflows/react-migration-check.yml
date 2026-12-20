@@ -1,0 +1,46 @@
+name: React migration check
+
+on:
+  push:
+    branches: [migration/react-vite]
+    paths:
+      - "react-app/**"
+      - ".github/workflows/react-migration-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "react-app/**"
+
+concurrency:
+  group: react-migration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: react-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Fail if lockfile is not committed
+        run: git diff --exit-code -- package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Typecheck and build
+        run: npm run build
+      - name: Dependency audit summary
+        if: always()
+        run: |
+          npm audit --json > audit-report.json || true
+          node -e 'const a=require("./audit-report.json"); console.log("Audit summary:", JSON.stringify(a.metadata?.vulnerabilities || {})); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name, v.severity, JSON.stringify(v.fixAvailable));'
