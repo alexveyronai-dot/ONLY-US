@@ -169,3 +169,16 @@ h1 { margin: 13px 0; font-size: clamp(30px, 8vw, 42px); letter-spacing: -.055em;
 .settings-toggle input { width: 18px; height: 18px; accent-color: #e8e8ed; }
 .settings-view .secondary-button { margin-top: 16px; }
 @media (min-width: 700px) { .gallery-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+
+.universes-grid { display: grid; grid-template-columns: 1fr; gap: 13px; margin: 12px 0 18px; }
+.universe-card { overflow: hidden; border: 1px solid #ffffff1b; border-radius: 20px; background: #ffffff07; }
+.universe-cover { min-height: 240px; position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 18px; background: radial-gradient(ellipse at 20% 0%,#59526d,transparent 55%),linear-gradient(145deg,#282a35,#101116 70%); background-position: center; background-size: cover; }
+.universe-avatar { z-index: 2; width: 76px; height: 76px; display: grid; place-items: center; overflow: hidden; border: 2px solid #ffffff88; border-radius: 50%; background: #ffffff26; color: #fff; font-size: 27px; }
+.universe-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.universe-glass { position: absolute; z-index: 1; inset: auto 12px 12px; height: 96px; border: 1px solid #ffffff66; border-radius: 16px; background: #ffffff35; background-position: center; background-size: cover; }
+.universe-copy { z-index: 2; display: grid; gap: 4px; }
+.universe-copy strong { font-size: 19px; }
+.universe-copy span { color: #d0cfd7; font-size: 11px; }
+.universe-label { margin: 0; padding: 11px 15px; color: #92939d; font-size: 9px; letter-spacing: .16em; }
+.profile-form h3 { margin: 0 0 5px; font-size: 13px; }
+@media (min-width: 640px) { .universes-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
