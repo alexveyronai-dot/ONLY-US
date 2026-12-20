@@ -4,11 +4,11 @@ import { supabase } from "../lib/supabase";
 import { uploadResumable } from "../lib/uploads";
 type Profile = { user_id: string; display_name: string; status: string; avatar_path: string | null; profile_background_path: string | null; glass_background_path: string | null; glass_opacity: number; glass_blur: number };
 type ProfileViewModel = Profile & { avatarUrl: string; backgroundUrl: string; glassUrl: string };
-type Props = { spaceId: string; user: User };
+type Props = { spaceId: string; user: User; onSignOut: () => void };
 type UploadKind = "avatar" | "background" | "glass";
 const columns = "user_id,display_name,status,avatar_path,profile_background_path,glass_background_path,glass_opacity,glass_blur";
 
-export default function ProfileView({ spaceId, user }: Props) {
+export default function ProfileView({ spaceId, user, onSignOut }: Props) {
   const [profile, setProfile] = useState<ProfileViewModel | null>(null);
   const [name, setName] = useState("");
   const [statusText, setStatusText] = useState("");
@@ -37,7 +37,7 @@ export default function ProfileView({ spaceId, user }: Props) {
   }, []);
 
   const load = useCallback(async () => {
-    let { data, error } = await supabase.from("space_profiles").select(columns).eq("space_id", spaceId);
+    let { data, error } = await supabase.from("space_profiles").select(columns).eq("space_id", spaceId).eq("user_id", user.id);
     if (error) throw error;
     let rows = (data ?? []) as Profile[];
     if (!rows.some(row => row.user_id === user.id)) {
@@ -54,7 +54,7 @@ export default function ProfileView({ spaceId, user }: Props) {
       setName(own.display_name); setStatusText(own.status);
       setOpacity(Math.round(Number(own.glass_opacity) * 100)); setBlur(own.glass_blur);
     }
-    setMessage(resolved.length < 2 ? "Профиль второго участника появится после его подключения." : "");
+    setMessage("");
   }, [spaceId, user.id, resolveProfile]);
 
   useEffect(() => {
@@ -146,5 +146,6 @@ export default function ProfileView({ spaceId, user }: Props) {
       <button className="primary-button" disabled={busy || !name.trim()} type="submit">{busy ? "Сохраняем…" : "Сохранить профиль"}</button>
     </form>}
     {message && <p className="status-message" role="status">{message}</p>}
+    <button className="secondary-button profile-signout" type="button" onClick={onSignOut}>Выйти из аккаунта</button>
   </section>;
 }
