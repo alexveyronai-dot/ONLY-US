@@ -29,6 +29,10 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingTimeoutRef = useRef<number | null>(null);
+  const recordingUploadAbortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(false);
+  const discardRecordingRef = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const uploadPathsRef = useRef(new WeakMap<File, string>());
 
@@ -61,6 +65,8 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   }, [spaceId, user.id]);
 
   useEffect(() => {
+    mountedRef.current = true;
+    discardRecordingRef.current = false;
     void load();
     const refreshOnVisible = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", refreshOnVisible);
@@ -70,10 +76,25 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .subscribe();
     return () => {
+      mountedRef.current = false;
+      discardRecordingRef.current = true;
       document.removeEventListener("visibilitychange", refreshOnVisible);
       void supabase.removeChannel(channel);
-      recorderRef.current?.stop();
+      if (recordingTimeoutRef.current !== null) {
+        window.clearTimeout(recordingTimeoutRef.current);
+        recordingTimeoutRef.current = null;
+      }
+      recordingUploadAbortRef.current?.abort();
+      recordingUploadAbortRef.current = null;
+      const recorder = recorderRef.current;
+      recorderRef.current = null;
+      if (recorder) {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        if (recorder.state !== "inactive") recorder.stop();
+      }
       streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
     };
   }, [load, spaceId]);
 
@@ -140,33 +161,66 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   }
 
   async function startRecording() {
+    const mode = recordMode;
+    discardRecordingRef.current = false;
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error("Запись не поддерживается этим браузером.");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: recordMode === "video" ? { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } } : false });
-      streamRef.current = stream; chunksRef.current = [];
-      const mime = recordMode === "video"
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === "video" ? { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } } : false });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      chunksRef.current = [];
+      const mime = mode === "video"
         ? (["video/webm;codecs=vp8,opus", "video/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "")
         : (["audio/webm;codecs=opus", "audio/webm"].find(type => MediaRecorder.isTypeSupported(type)) || "");
       const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       recorderRef.current = recorder;
       recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
       recorder.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || (recordMode === "video" ? "video/webm" : "audio/webm") });
-        stream.getTracks().forEach(track => track.stop()); streamRef.current = null; setRecording(false);
-        if (blob.size) {
-          const ext = recordMode === "video" ? "webm" : "webm";
-          const recorded = new File([blob], (recordMode === "video" ? "video-circle-" : "voice-") + Date.now() + "." + ext, { type: blob.type });
-          setBusy(true); setStatus("Сохраняем запись…");
-          try { await uploadAndSend("", recorded); setStatus(""); await load(); }
-          catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось сохранить запись."); }
-          finally { setBusy(false); }
+        if (recordingTimeoutRef.current !== null) {
+          window.clearTimeout(recordingTimeoutRef.current);
+          recordingTimeoutRef.current = null;
+        }
+        if (recorderRef.current === recorder) recorderRef.current = null;
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || (mode === "video" ? "video/webm" : "audio/webm") });
+        chunksRef.current = [];
+        stream.getTracks().forEach(track => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        if (discardRecordingRef.current || !mountedRef.current) return;
+        setRecording(false);
+        if (!blob.size) return;
+        const recorded = new File([blob], (mode === "video" ? "video-circle-" : "voice-") + Date.now() + ".webm", { type: blob.type });
+        const controller = new AbortController();
+        recordingUploadAbortRef.current = controller;
+        setBusy(true);
+        setStatus("Сохраняем запись…");
+        try {
+          await uploadAndSend("", recorded, { signal: controller.signal });
+          if (mountedRef.current) {
+            setStatus("");
+            await load();
+          }
+        } catch (error) {
+          if (mountedRef.current && !(error instanceof DOMException && error.name === "AbortError")) {
+            setStatus(error instanceof Error ? error.message : "Не удалось сохранить запись.");
+          }
+        } finally {
+          if (recordingUploadAbortRef.current === controller) recordingUploadAbortRef.current = null;
+          if (mountedRef.current) setBusy(false);
         }
       };
-      recorder.start(250); setRecording(true); setStatus(recordMode === "video" ? "Запись видеокружка идёт. Нажми ещё раз, чтобы отправить." : "Записываем голосовое. Нажми ещё раз, чтобы отправить.");
-      window.setTimeout(() => { if (recorder.state === "recording") recorder.stop(); }, recordMode === "video" ? 60000 : 120000);
+      recorder.start(250);
+      setRecording(true);
+      setStatus(mode === "video" ? "Запись видеокружка идёт. Нажми ещё раз, чтобы отправить." : "Записываем голосовое. Нажми ещё раз, чтобы отправить.");
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, mode === "video" ? 60000 : 120000);
     } catch (error) {
-      streamRef.current?.getTracks().forEach(track => track.stop()); streamRef.current = null;
-      setStatus(error instanceof Error ? error.message : "Не удалось включить запись.");
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      if (mountedRef.current) setStatus(error instanceof Error ? error.message : "Не удалось включить запись.");
     }
   }
 
