@@ -55,7 +55,7 @@ export default function App() {
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
       {tab === "gallery" && <GalleryView spaceId={space.space_id} /> }
       {tab === "profile" && <ProfileView spaceId={space.space_id} user={session.user} /> }
-      {tab === "settings" && <SettingsView onOpenLab={() => setTab("lab")} /> }
+      {tab === "settings" && <SettingsView onOpenLab={() => setTab("lab")} onSignOut={() => { void supabase.auth.signOut(); }} /> }
       {tab === "lab" && <LabView user={session.user} spaceId={space.space_id} /> }
     </motion.div></AnimatePresence></div>
     <nav className="bottom-nav" aria-label="Разделы ONLY US">
