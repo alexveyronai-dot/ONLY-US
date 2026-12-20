@@ -23,7 +23,9 @@ const PRESETS: Record<string, Partial<Customization>> = {
   dusk: { bg: "#17121B", fg: "#F8F0F8", line: "#A47D9C", mine: "#865B7C", theirs: "#302331", bubbleText: "#FFFFFF" }
 };
 
-export default function SettingsView() {
+type Props = { onOpenLab: () => void };
+
+export default function SettingsView({ onOpenLab }: Props) {
   const [settings, setSettings] = useState<Customization>(read);
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(settings));
@@ -68,5 +70,6 @@ export default function SettingsView() {
       <label className="settings-select"><span>Фон интерфейса</span><select value={settings.wallpaper} onChange={e => update("wallpaper",e.target.value)}><option value="plain">Чистый</option><option value="gradient">Градиент</option><option value="soft">Мягкий свет</option></select></label>
     </section>
     <button className="secondary-button" type="button" onClick={() => setSettings(DEFAULTS)}>Сбросить оформление</button>
+    <button className="secondary-button" type="button" onClick={onOpenLab}>Открыть лабораторию</button>
   </section>;
 }
