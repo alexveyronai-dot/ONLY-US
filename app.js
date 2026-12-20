@@ -107,9 +107,12 @@ function renderNames(){
   $("avatarOneFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";$("avatarTwoFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("avatarOneImage"),own?.avatar_url,$("avatarOneFallback"));setProfileImage($("avatarTwoImage"),partner?.avatar_url,$("avatarTwoFallback"));
   $("profileNamePreview").textContent=ownName;$("profileStatusPreview").textContent=own?.status||"";$("profileAvatarFallback").textContent=ownName.trim().charAt(0).toUpperCase()||"Я";
   $("profileEditorNamePreview").textContent=ownName;$("profileEditorStatusPreview").textContent=own?.status||"";$("profileEditorAvatarFallback").textContent=$("profileAvatarFallback").textContent;
-  $("profileNameInput").value=ownName;$("profileStatusInput").value=own?.status||"";
-  $("profileGlassOpacity").value=Math.round(Number(own?.glass_opacity??0.22)*100);$("profileGlassBlur").value=Number(own?.glass_blur??22);
-  $("profileGlassOpacityValue").textContent=$("profileGlassOpacity").value+"%";$("profileGlassBlurValue").textContent=$("profileGlassBlur").value+" px";
+  // Не перезаписываем незасохранённые поля, если редактор профиля открыт.
+  if($("profileEditor").hidden){
+    $("profileNameInput").value=ownName;$("profileStatusInput").value=own?.status||"";
+    $("profileGlassOpacity").value=Math.round(Number(own?.glass_opacity??0.22)*100);$("profileGlassBlur").value=Number(own?.glass_blur??22);
+    $("profileGlassOpacityValue").textContent=$("profileGlassOpacity").value+"%";$("profileGlassBlurValue").textContent=$("profileGlassBlur").value+" px";
+  }
   setProfileImage($("profileAvatarImage"),own?.avatar_url,$("profileAvatarFallback"));setProfileImage($("profileEditorAvatarImage"),own?.avatar_url,$("profileEditorAvatarFallback"));
   const mainBg=own?.profile_background_url?'linear-gradient(180deg,rgba(7,8,14,.08),rgba(7,8,14,.7)),url("'+own.profile_background_url+'")':'radial-gradient(ellipse at 20% 0%,rgba(126,104,190,.35),transparent 48%),linear-gradient(145deg,#242338,#10121b 62%,#08090e)';
   $("profileUniverse").style.backgroundImage=mainBg;$("profileEditorPreview").style.backgroundImage=mainBg;
@@ -162,6 +165,12 @@ async function loadProfiles(){
   }));
   renderNames();
 }
+// Signed media URLs expire. Refresh them when the app returns to the foreground.
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&currentUser&&state.spaceId){
+    loadProfiles().catch(error=>setStatus("Не удалось обновить фотографии профилей: "+error.message));
+  }
+});
 function showView(target){
   document.querySelectorAll(".view").forEach(view=>{
     const active=view.id==="view-"+target;
