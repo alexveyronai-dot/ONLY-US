@@ -1205,3 +1205,35 @@ body{min-height:100svh}
   -ms-overflow-style:none;
 }
 #view-chat>.messages::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+
+/* v55: transparent navigation surface; keep the buttons and their hit areas. */
+.app-shell .bottom-nav{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.app-shell .bottom-nav .nav-button,
+.app-shell .bottom-nav .nav-button:focus,
+.app-shell .bottom-nav .nav-button.active{
+  appearance:none;
+  -webkit-appearance:none;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline-offset:3px;
+  min-height:54px;
+  padding:7px 8px;
+}
+.app-shell .bottom-nav .nav-button.active{
+  color:var(--app-fg,#F4F0FF)!important;
+}
+.app-shell .bottom-nav .nav-button .nav-icon,
+.app-shell .bottom-nav .nav-button>span{
+  background:transparent!important;
+  filter:none!important;
+  box-shadow:none!important;
+}
+.app-shell .bottom-nav .nav-button small{background:transparent!important}
