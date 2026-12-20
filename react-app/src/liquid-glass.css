@@ -642,3 +642,5 @@ html[data-show-nav="off"] .bottom-nav button > span:not(.nav-active-glass) {
 .partner-profile-copy .eyebrow { text-align:left; }
 .partner-profile-copy h2 { margin:8px 0 5px; font-size:clamp(28px,7vw,42px); letter-spacing:-.05em; }
 .partner-profile-copy p:last-child { margin:0; color:rgba(245,248,252,.8); font-size:13px; }
+
+.profile-signout { max-width:220px; margin:24px 0 0; }
