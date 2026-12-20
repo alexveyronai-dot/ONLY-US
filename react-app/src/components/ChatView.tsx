@@ -14,11 +14,11 @@ type MessageRow = {
 };
 type Message = MessageRow & { mediaUrl: string; reactions: Reaction[] };
 type Partner = { display_name: string; status: string; avatarUrl: string };
-type Props = { spaceId: string; memberCount: number; user: User };
+type Props = { spaceId: string; memberCount: number; user: User; onOpenPartner?: () => void };
 const EMOJI = ["❤️", "😂", "🥺", "🔥"];
 const MAX_FILE = 50 * 1024 * 1024;
 
-export default function ChatView({ spaceId, memberCount, user }: Props) {
+export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [partner, setPartner] = useState<Partner | null>(null);
   const [draft, setDraft] = useState("");
@@ -226,7 +226,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
 
   return <section className="chat-view">
     <header className="chat-top">
-      <div className="chat-person"><div className="chat-partner-avatar">{partner?.avatarUrl ? <img src={partner.avatarUrl} alt="" /> : "♡"}</div><div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>{partner?.display_name || "Наш диалог"}</h2><span>{memberCount < 2 ? "Ждём второго участника" : partner?.status || "Приватный диалог · 2 участника"}</span></div></div>
+      <div className="chat-person"><button className="chat-partner-avatar" type="button" onClick={onOpenPartner} disabled={!partner} aria-label="Открыть профиль собеседника">{partner?.avatarUrl ? <img src={partner.avatarUrl} alt="" /> : "♡"}</button><div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>{partner?.display_name || "Наш диалог"}</h2><span>{memberCount < 2 ? "Ждём второго участника" : partner?.status || "Приватный диалог · 2 участника"}</span></div></div>
       <div className="chat-top-actions"><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
     </header>
     <div className="chat-messages" aria-live="polite" ref={listRef}>
