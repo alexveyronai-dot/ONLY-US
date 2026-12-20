@@ -177,7 +177,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       <button className={recording ? "record-button recording" : "record-button"} type="button" disabled={busy} onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} aria-label={recording ? "Остановить запись" : "Начать запись"}>{recording ? "■" : "●"}</button>
       <button className="send-button" disabled={busy || !draft.trim()} type="submit">{busy ? "…" : "➤"}</button>
     </form>
-    <div className="chat-upload-panel"><FileUpload
+    <div className="chat-upload-panel dark"><FileUpload
       acceptedFileTypes={["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/aac"]}
       maxFileSize={MAX_FILE}
       maxFiles={5}
