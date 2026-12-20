@@ -143,3 +143,29 @@ h1 { margin: 13px 0; font-size: clamp(30px, 8vw, 42px); letter-spacing: -.055em;
 .call-media video + video { position: absolute; right: 8px; bottom: 8px; width: 28%; height: auto; aspect-ratio: 3 / 4; border: 1px solid #ffffff88; border-radius: 9px; }
 .call-media.audio { min-height: 44px; }
 .call-media audio { width: 100%; height: 34px; }
+
+.bottom-nav { grid-template-columns: repeat(5,minmax(0,1fr)); width: min(calc(100% - 18px), 620px); }
+.bottom-nav button { font-size: 8px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 18px; }
+.gallery-item { overflow: hidden; min-width: 0; border: 1px solid #ffffff18; border-radius: 15px; background: #ffffff08; }
+.gallery-item > a, .gallery-item > video { display: block; width: 100%; }
+.gallery-item img, .gallery-item video { width: 100%; aspect-ratio: 1; object-fit: cover; background: #08090d; }
+.gallery-item > div:last-child { display: grid; gap: 4px; padding: 10px; }
+.gallery-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.gallery-item time { color: #81828c; font-size: 9px; }
+.gallery-audio { display: grid; place-items: center; gap: 8px; min-height: 130px; padding: 12px; }
+.gallery-audio > span { font-size: 28px; color: #c2b2df; }
+.gallery-audio audio { width: 100%; height: 34px; }
+.settings-view { padding-bottom: 30px; }
+.settings-group { display: grid; gap: 13px; padding: 16px; margin: 12px 0; border: 1px solid #ffffff18; border-radius: 18px; background: #ffffff07; }
+.settings-group h3 { margin: 0; font-size: 13px; }
+.theme-presets { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.theme-preset { min-height: 38px; border: 1px solid #ffffff1c; border-radius: 11px; background: #ffffff08; color: #b9bac3; font-size: 10px; }
+.theme-preset.active { border-color: #ffffff66; background: #ffffff19; color: #fff; }
+.settings-colors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.settings-colors label, .settings-toggle, .settings-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; color: #b8b9c1; font-size: 10px; }
+.settings-colors input { width: 38px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; }
+.settings-select select { max-width: 55%; min-height: 34px; border: 1px solid #ffffff1c; border-radius: 9px; background: #15161b; color: #e6e6eb; padding: 0 8px; font-size: 10px; }
+.settings-toggle input { width: 18px; height: 18px; accent-color: #e8e8ed; }
+.settings-view .secondary-button { margin-top: 16px; }
+@media (min-width: 700px) { .gallery-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
