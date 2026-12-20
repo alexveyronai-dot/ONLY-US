@@ -547,3 +547,32 @@ body { overflow-x:hidden; }
 @media (prefers-reduced-motion:reduce) {
   .universe-card,.gallery-item,.gallery-item img,.profile-file { transition:none; }
 }
+
+/* Settings controls must affect the rendered Liquid Glass UI. */
+.chat-message.mine {
+  background: var(--app-mine, rgba(164,183,208,.9));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--app-mine, #a4b7d0) 88%, white),
+    color-mix(in srgb, var(--app-mine, #7187a4) 78%, black)
+  );
+  color: var(--app-bubble-text, #101820);
+  border-color: var(--app-line, rgba(235,243,252,.32));
+}
+.chat-message.theirs {
+  background: var(--app-theirs, rgba(255,255,255,.075));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--app-theirs, #222a28) 88%, white),
+    color-mix(in srgb, var(--app-theirs, #222a28) 92%, transparent)
+  );
+}
+html[data-wallpaper="plain"] body {
+  background: var(--app-bg, #0b0e12);
+}
+html[data-show-topbar="off"] .workspace-header {
+  display: none;
+}
+html[data-show-nav="off"] .bottom-nav button > span:not(.nav-active-glass) {
+  display: none;
+}
