@@ -39,7 +39,7 @@ export default function App() {
     const node = brandRef.current;
     if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const animation = animate(node, { rotate: [-7, 0], scale: [0.92, 1], duration: 420, ease: "outBack" });
-    return () => animation.cancel();
+    return () => { animation.cancel(); };
   }, [tab]);
   const handleSpaceReady = useCallback((nextSpace: SpaceSummary) => setSpace(nextSpace), []);
   const handleAuthenticated = useCallback(() => { void supabase.auth.getSession().then(({ data }) => setSession(data.session)); }, []);
