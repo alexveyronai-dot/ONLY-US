@@ -115,8 +115,15 @@ function renderNames(){
   $("profileUniverse").style.backgroundImage=mainBg;$("profileEditorPreview").style.backgroundImage=mainBg;
   const glassImage=own?.glass_background_url?'url("'+own.glass_background_url+'")':'none',opacity=Number(own?.glass_opacity??0.22),blur=Number(own?.glass_blur??22);
   [$("profileGlassCard"),$("profileEditorGlass")].forEach(node=>{node.style.setProperty("--profile-glass-image",glassImage);node.style.setProperty("--profile-glass-opacity",String(opacity));node.style.setProperty("--profile-glass-blur",blur+"px");});
-  $("partnerProfileCard").hidden=!partner;
-  if(partner){$("partnerProfileName").textContent=partnerName;$("partnerProfileStatus").textContent=partner.status||"";$("partnerProfileFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";setProfileImage($("partnerProfileAvatar"),partner.avatar_url,$("partnerProfileFallback"));}
+  $("partnerProfileUniverse").hidden=!partner;
+  if(partner){
+    $("partnerProfileName").textContent=partnerName;$("partnerProfileStatus").textContent=partner.status||"";$("partnerProfileFallback").textContent=partnerName.trim().charAt(0).toUpperCase()||"♡";$("partnerProfileLabel").textContent=partnerName.toLocaleUpperCase("ru-RU")+" · ЕЁ ПРОСТРАНСТВО";setProfileImage($("partnerProfileAvatar"),partner.avatar_url,$("partnerProfileFallback"));
+    const partnerBg=partner.profile_background_url?'linear-gradient(180deg,rgba(7,8,14,.08),rgba(7,8,14,.7)),url("'+partner.profile_background_url+'")':'radial-gradient(ellipse at 80% 0%,rgba(88,132,155,.34),transparent 48%),linear-gradient(145deg,#1c303b,#101820 62%,#080d12)';
+    $("partnerProfileUniverse").style.backgroundImage=partnerBg;
+    $("partnerGlassCard").style.setProperty("--profile-glass-image",partner.glass_background_url?'url("'+partner.glass_background_url+'")':"none");
+    $("partnerGlassCard").style.setProperty("--profile-glass-opacity",String(Number(partner.glass_opacity??0.22)));
+    $("partnerGlassCard").style.setProperty("--profile-glass-blur",Number(partner.glass_blur??22)+"px");
+  }
   updateProfilePreview();
 }
 function setProfileImage(image,url,fallback){if(url){image.src=url;image.hidden=false;fallback.hidden=true;}else{image.removeAttribute("src");image.hidden=true;fallback.hidden=false;}}
