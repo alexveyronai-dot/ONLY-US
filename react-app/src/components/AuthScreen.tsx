@@ -48,7 +48,7 @@ export default function AuthScreen({ onAuthenticated }: Props) {
     <div className="brand-mark">◒</div><p className="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО ДЛЯ ДВОИХ</p>
     <h1>ONLY US</h1><p className="muted">{mode === "login" ? "С возвращением." : mode === "signup" ? "Создай свой аккаунт." : "Вернём доступ."}</p>
     <form onSubmit={recoveryCallback ? saveNewPassword : submit}>
-      {!recoveryCallback && <label className="field"><span>Электронная почта</span><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />}</label>
+      {!recoveryCallback && <label className="field"><span>Электронная почта</span><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>}
       {(mode !== "recovery" || recoveryCallback) && <label className="field"><span>{recoveryCallback ? "Новый пароль" : "Пароль"}</span><input type="password" minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Не менее 6 символов" /></label>}
       <button className="primary-button" type="submit" disabled={busy}>{busy ? "Подожди…" : recoveryCallback ? "Сохранить пароль" : mode === "login" ? "Войти" : mode === "signup" ? "Создать аккаунт" : "Отправить ссылку"}</button>
     </form>
