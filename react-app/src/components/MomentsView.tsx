@@ -5,6 +5,8 @@ import { uploadResumable } from "../lib/uploads";
 type Moment = { id: string; title: string; note: string; created_at: string; attachment_path: string | null; attachment_name: string | null };
 type MomentCard = Moment & { imageUrl: string };
 type Props = { spaceId: string; user: User };
+const MAX_IMAGE_SIZE = 50 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 export default function MomentsView({ spaceId, user }: Props) {
   const [items, setItems] = useState<MomentCard[]>([]);
@@ -28,6 +30,13 @@ export default function MomentsView({ spaceId, user }: Props) {
     const channel = supabase.channel("react-moments-" + spaceId).on("postgres_changes", { event: "INSERT", schema: "public", table: "moments", filter: "space_id=eq." + spaceId }, () => { void load(); }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [load, spaceId]);
+  function chooseFile(next: File | null) {
+    if (!next) { setFile(null); return; }
+    if (!IMAGE_TYPES.includes(next.type)) { setStatus("Поддерживаются JPG, PNG, WEBP и GIF."); return; }
+    if (next.size > MAX_IMAGE_SIZE) { setStatus("Фотография больше 50 МБ."); return; }
+    setFile(next); setStatus("");
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault(); if ((!title.trim() && !note.trim() && !file) || busy) return;
     setBusy(true); setStatus("Сохраняем момент…");
@@ -43,7 +52,10 @@ export default function MomentsView({ spaceId, user }: Props) {
       setTitle(""); setNote(""); setFile(null);
       const input = document.getElementById("moment-image") as HTMLInputElement | null; if (input) input.value = "";
       setStatus(""); await load();
-    } catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось сохранить момент."); }
+    } catch (error) {
+      if (attachmentPath) await supabase.storage.from("only-us-media").remove([attachmentPath]);
+      setStatus(error instanceof Error ? error.message : "Не удалось сохранить момент.");
+    }
     finally { setBusy(false); }
   }
   return <section className="content-view">
@@ -52,8 +64,8 @@ export default function MomentsView({ spaceId, user }: Props) {
       <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} placeholder="Название момента" aria-label="Название момента" />
       <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} placeholder="Небольшая заметка…" aria-label="Заметка к моменту" />
       <label className="file-picker" htmlFor="moment-image">＋ {file ? file.name : "Добавить фотографию"}</label>
-      <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-      <button className="primary-button" disabled={busy || !title.trim()} type="submit">{busy ? "Сохраняем…" : "Сохранить момент"}</button>
+      <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => chooseFile(e.target.files?.[0] ?? null)} />
+      <button className="primary-button" disabled={busy || (!title.trim() && !note.trim() && !file)} type="submit">{busy ? "Сохраняем…" : "Сохранить момент"}</button>
     </form>
     {status && <p className="status-message" role="status">{status}</p>}
     <div className="moments-grid">{items.map(item => <article className="moment-card" key={item.id}>
