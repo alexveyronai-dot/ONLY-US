@@ -27,6 +27,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  const uploadPathsRef = useRef(new WeakMap<File, string>());
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("messages")
@@ -77,7 +78,8 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       else if (attachment.type.startsWith("audio/")) type = "audio";
       else throw new Error("Этот формат файла не поддерживается.");
       const ext = (attachment.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
-      path = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext;
+      path = uploadPathsRef.current.get(attachment) ?? (spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext);
+      uploadPathsRef.current.set(attachment, path);
       await uploadResumable(attachment, path, options);
       if (options.signal?.aborted) { await supabase.storage.from("only-us-media").remove([path]); throw new DOMException("Upload cancelled", "AbortError"); }
     }
@@ -90,6 +92,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       if (path) await supabase.storage.from("only-us-media").remove([path]);
       throw error;
     }
+    if (attachment) uploadPathsRef.current.delete(attachment);
   }
 
   async function send(event: FormEvent) {
@@ -188,6 +191,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       }}
       onComplete={() => setStatus("")}
       onUploadSuccess={() => setStatus("")}
+      onFileRemove={uploadFile => { uploadPathsRef.current.delete(uploadFile); }}
     /></div>
   </section>;
 }
