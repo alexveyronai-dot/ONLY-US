@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import CallPanel from "./CallPanel";
 
 type Reaction = { id: string; message_id: string; user_id: string; emoji: string };
 type MessageRow = {
@@ -150,7 +151,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   return <section className="chat-view">
     <header className="chat-top">
       <div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>Наш диалог</h2><span>{memberCount < 2 ? "Ждём второго участника" : "Приватный диалог · 2 участника"}</span></div>
-      <span className="chat-online-dot" />
+      <div className="chat-top-actions"><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
     </header>
     <div className="chat-messages" aria-live="polite" ref={listRef}>
       {messages.map(message => <article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")}>
