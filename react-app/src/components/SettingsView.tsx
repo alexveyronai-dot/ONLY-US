@@ -23,9 +23,9 @@ const PRESETS: Record<string, Partial<Customization>> = {
   dusk: { bg: "#17121B", fg: "#F8F0F8", line: "#A47D9C", mine: "#865B7C", theirs: "#302331", bubbleText: "#FFFFFF" }
 };
 
-type Props = { onOpenLab: () => void };
+type Props = { onOpenLab: () => void; onSignOut: () => void };
 
-export default function SettingsView({ onOpenLab }: Props) {
+export default function SettingsView({ onOpenLab, onSignOut }: Props) {
   const [settings, setSettings] = useState<Customization>(read);
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(settings));
@@ -73,5 +73,6 @@ export default function SettingsView({ onOpenLab }: Props) {
     </section>
     <button className="secondary-button" type="button" onClick={() => setSettings(DEFAULTS)}>Сбросить оформление</button>
     <button className="secondary-button" type="button" onClick={onOpenLab}>Открыть лабораторию</button>
+    <button className="secondary-button" type="button" onClick={onSignOut}>Выйти из аккаунта</button>
   </section>;
 }
