@@ -51,7 +51,7 @@ export default function App() {
   if (!space) return <SpaceGate onReady={handleSpaceReady} />;
   return <main className="workspace-screen">
     <header className="workspace-header"><div ref={brandRef} className="brand-mark small"><img src="./cat.svg" alt="" /></div><span>ONLY US</span>{space.member_count < 2 && <button className="invite-code-button" type="button" onClick={() => { void navigator.clipboard.writeText(space.invite_code).then(() => setInviteCopied(true)).catch(() => setInviteCopied(false)); }}>{inviteCopied ? "Код скопирован" : "Код · " + space.invite_code}</button>}<span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
-    <div className="workspace-content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.2 }}>
+    <div className="workspace-content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
       {tab === "chat" && <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} /> }
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
       {tab === "gallery" && <GalleryView spaceId={space.space_id} /> }
@@ -60,11 +60,11 @@ export default function App() {
       {tab === "lab" && <LabView user={session.user} spaceId={space.space_id} /> }
     </motion.div></AnimatePresence></div>
     <nav className="bottom-nav" aria-label="Разделы ONLY US">
-      <button aria-current={tab === "chat" ? "page" : undefined} className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button"><MessageCircle aria-hidden="true" /><span>Чат</span></button>
-      <button aria-current={tab === "moments" ? "page" : undefined} className={tab === "moments" ? "active" : ""} onClick={() => setTab("moments")} type="button"><Heart aria-hidden="true" /><span>Моменты</span></button>
-      <button aria-current={tab === "gallery" ? "page" : undefined} className={tab === "gallery" ? "active" : ""} onClick={() => setTab("gallery")} type="button"><Images aria-hidden="true" /><span>Галерея</span></button>
-      <button aria-current={tab === "profile" ? "page" : undefined} className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")} type="button"><UserRound aria-hidden="true" /><span>Профиль</span></button>
-      <button aria-current={tab === "settings" ? "page" : undefined} className={tab === "settings" ? "active" : ""} onClick={() => setTab("settings")} type="button"><SlidersHorizontal aria-hidden="true" /><span>Настройки</span></button>
+      <button aria-current={tab === "chat" ? "page" : undefined} className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button">{tab === "chat" && <motion.span className="nav-active-glass" layoutId="nav-active-glass" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<MessageCircle aria-hidden="true" /><span>Чат</span></button>
+      <button aria-current={tab === "moments" ? "page" : undefined} className={tab === "moments" ? "active" : ""} onClick={() => setTab("moments")} type="button">{tab === "moments" && <motion.span className="nav-active-glass" layoutId="nav-active-glass" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<Heart aria-hidden="true" /><span>Моменты</span></button>
+      <button aria-current={tab === "gallery" ? "page" : undefined} className={tab === "gallery" ? "active" : ""} onClick={() => setTab("gallery")} type="button">{tab === "gallery" && <motion.span className="nav-active-glass" layoutId="nav-active-glass" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<Images aria-hidden="true" /><span>Галерея</span></button>
+      <button aria-current={tab === "profile" ? "page" : undefined} className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")} type="button">{tab === "profile" && <motion.span className="nav-active-glass" layoutId="nav-active-glass" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<UserRound aria-hidden="true" /><span>Профиль</span></button>
+      <button aria-current={tab === "settings" ? "page" : undefined} className={tab === "settings" ? "active" : ""} onClick={() => setTab("settings")} type="button">{tab === "settings" && <motion.span className="nav-active-glass" layoutId="nav-active-glass" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<SlidersHorizontal aria-hidden="true" /><span>Настройки</span></button>
     </nav>
   </main>;
 }
