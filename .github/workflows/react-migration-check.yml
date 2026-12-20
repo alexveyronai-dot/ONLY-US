@@ -33,9 +33,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
-          git diff --cached --quiet || git commit -m "chore: generate npm lockfile"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: generate npm lockfile"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi
       - name: Install locked dependencies
         run: npm ci
       - name: Typecheck and build
         run: npm run build
+      - name: Dependency audit summary
+        if: always()
+        run: npm audit --json > audit-report.json || true
