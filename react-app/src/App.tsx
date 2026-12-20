@@ -7,12 +7,13 @@ import AuthScreen from "./components/AuthScreen";
 import ChatView from "./components/ChatView";
 import MomentsView from "./components/MomentsView";
 import GalleryView from "./components/GalleryView";
+import LabView from "./components/LabView";
 import ProfileView from "./components/ProfileView";
 import SpaceGate from "./components/SpaceGate";
 import SettingsView from "./components/SettingsView";
 import { supabase } from "./lib/supabase";
 import type { SpaceSummary } from "./lib/space";
-type Tab = "chat" | "moments" | "gallery" | "profile" | "settings";
+type Tab = "chat" | "moments" | "gallery" | "profile" | "settings" | "lab";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -54,7 +55,8 @@ export default function App() {
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
       {tab === "gallery" && <GalleryView spaceId={space.space_id} /> }
       {tab === "profile" && <ProfileView spaceId={space.space_id} user={session.user} /> }
-      {tab === "settings" && <SettingsView /> }
+      {tab === "settings" && <SettingsView onOpenLab={() => setTab("lab")} /> }
+      {tab === "lab" && <LabView user={session.user} spaceId={space.space_id} /> }
     </motion.div></AnimatePresence></div>
     <nav className="bottom-nav" aria-label="Разделы ONLY US">
       <button className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button"><span>◌</span>Чат</button>
