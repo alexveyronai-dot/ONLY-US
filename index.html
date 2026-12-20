@@ -80,7 +80,7 @@
         <img src="./cat.svg" alt="" class="brand-cat">
         <span>ONLY US</span>
       </button>
-      <button class="icon-button" id="profileShortcut" aria-label="Открыть профиль">♡</button>
+      <button class="icon-button profile-shortcut-avatar" id="profileShortcut" aria-label="Открыть профиль"><img id="profileShortcutImage" alt="" hidden><span id="profileShortcutFallback">♡</span></button>
     </header>
     <section class="space-home-status" id="spaceHomeStatus" hidden aria-live="polite">
       <p class="eyebrow status-eyebrow" id="spaceHomeEyebrow"><svg class="ui-icon status-signal" aria-hidden="true"><use href="./icons.svg#signal"/></svg>СОСТОЯНИЕ ПРОСТРАНСТВА</p>
@@ -101,7 +101,7 @@
       <section class="view active" id="view-chat" data-custom-target="chat" aria-labelledby="chatTitle">
         <header class="conversation-header">
           <div class="conversation-person">
-            <div class="conversation-avatar" id="chatPartnerAvatar">♡</div>
+            <div class="conversation-avatar" id="chatPartnerAvatar"><img id="chatPartnerAvatarImage" alt="" hidden><span id="chatPartnerAvatarFallback">♡</span></div>
             <div class="conversation-identity">
               <p class="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p>
               <h1 id="chatTitle">Наш диалог</h1>
@@ -225,7 +225,7 @@
           </div>
         </section>
         <div class="profile-card" data-custom-target="profile">
-          <div class="avatar" id="avatarOne">Я</div>
+          <div class="avatar" id="avatarOne"><img id="avatarOneImage" alt="" hidden><span id="avatarOneFallback">Я</span></div>
           <div class="profile-fields">
             <label for="nameOne">Твоё имя</label>
             <input id="nameOne" maxlength="40" value="Я" placeholder="Как тебя называть">
@@ -234,7 +234,7 @@
           </div>
         </div>
         <div class="profile-card">
-          <div class="avatar avatar-outline" id="avatarTwo">♡</div>
+          <div class="avatar avatar-outline" id="avatarTwo"><img id="avatarTwoImage" alt="" hidden><span id="avatarTwoFallback">♡</span></div>
           <div class="profile-fields">
             <label>Её профиль</label>
             <p class="partner-name" id="nameTwo">Она</p>
