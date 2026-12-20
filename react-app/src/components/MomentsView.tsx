@@ -7,6 +7,7 @@ type MomentCard = Moment & { imageUrl: string };
 type Props = { spaceId: string; user: User };
 const MAX_IMAGE_SIZE = 50 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const DEFAULT_TITLE = "Без названия";
 
 export default function MomentsView({ spaceId, user }: Props) {
   const [items, setItems] = useState<MomentCard[]>([]);
@@ -27,8 +28,10 @@ export default function MomentsView({ spaceId, user }: Props) {
   }, [spaceId]);
   useEffect(() => {
     void load();
+    const refreshOnVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", refreshOnVisible);
     const channel = supabase.channel("react-moments-" + spaceId).on("postgres_changes", { event: "INSERT", schema: "public", table: "moments", filter: "space_id=eq." + spaceId }, () => { void load(); }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { document.removeEventListener("visibilitychange", refreshOnVisible); void supabase.removeChannel(channel); };
   }, [load, spaceId]);
   function chooseFile(next: File | null) {
     if (!next) { setFile(null); return; }
@@ -47,7 +50,8 @@ export default function MomentsView({ spaceId, user }: Props) {
         attachmentPath = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "-" + safeName;
         await uploadResumable(file, attachmentPath);
       }
-      const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: title.trim() || "Без названия", note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
+      const safeTitle = title.trim() || DEFAULT_TITLE;
+      const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: safeTitle, note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
       if (error) throw error;
       setTitle(""); setNote(""); setFile(null);
       const input = document.getElementById("moment-image") as HTMLInputElement | null; if (input) input.value = "";
@@ -61,7 +65,7 @@ export default function MomentsView({ spaceId, user }: Props) {
   return <section className="content-view">
     <header className="section-heading"><p className="eyebrow">ONLY US · НАША ИСТОРИЯ</p><h2>Моменты</h2><p className="muted">Сохраняйте то, к чему захочется вернуться.</p></header>
     <form className="moment-form" onSubmit={save}>
-      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} placeholder="Название момента" aria-label="Название момента" />
+      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} placeholder="Название момента (необязательно)" aria-label="Название момента, необязательно" />
       <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} placeholder="Небольшая заметка…" aria-label="Заметка к моменту" />
       <label className="file-picker" htmlFor="moment-image">＋ {file ? file.name : "Добавить фотографию"}</label>
       <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => chooseFile(e.target.files?.[0] ?? null)} />

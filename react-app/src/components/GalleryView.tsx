@@ -29,6 +29,8 @@ export default function GalleryView({ spaceId }: Props) {
       setItems(clean); setStatus(clean.length ? "" : "Здесь будут фотографии, видеокружки и другие общие файлы.");
     }
     load().catch(error => { if (active) setStatus(error instanceof Error ? error.message : "Не удалось загрузить галерею."); });
+    const refreshOnVisible = () => { if (document.visibilityState === "visible") void load().catch(error => { if (active) setStatus(error instanceof Error ? error.message : "Не удалось обновить галерею."); }); };
+    document.addEventListener("visibilitychange", refreshOnVisible);
     const channel = supabase.channel("react-gallery-" + spaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => {
         void load().catch(error => { if (active) setStatus(error instanceof Error ? error.message : "Не удалось обновить галерею."); });
@@ -37,7 +39,7 @@ export default function GalleryView({ spaceId }: Props) {
         void load().catch(error => { if (active) setStatus(error instanceof Error ? error.message : "Не удалось обновить галерею."); });
       })
       .subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => { active = false; document.removeEventListener("visibilitychange", refreshOnVisible); void supabase.removeChannel(channel); };
   }, [spaceId]);
   return <section className="content-view">
     <header className="section-heading"><p className="eyebrow">ONLY US · ОБЩИЕ ВОСПОМИНАНИЯ</p><h2>Галерея</h2><p className="muted">Все фото и видео из вашей переписки и моментов.</p></header>

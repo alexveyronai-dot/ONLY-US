@@ -34,9 +34,9 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("messages")
       .select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size")
-      .eq("space_id", spaceId).order("created_at", { ascending: true }).limit(300);
+      .eq("space_id", spaceId).order("created_at", { ascending: false }).limit(300);
     if (error) { setStatus("Не удалось загрузить чат: " + error.message); return; }
-    const rows = (data ?? []) as MessageRow[];
+    const rows = (data ?? []).reverse() as MessageRow[];
     const [partnerResult] = await Promise.all([supabase.from("space_profiles").select("display_name,status,avatar_path").eq("space_id", spaceId).neq("user_id", user.id).maybeSingle()]);
     if (partnerResult.data) {
       let avatarUrl = "";
@@ -61,12 +61,15 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
 
   useEffect(() => {
     void load();
+    const refreshOnVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", refreshOnVisible);
     const channel = supabase.channel("react-chat-" + spaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .subscribe();
     return () => {
+      document.removeEventListener("visibilitychange", refreshOnVisible);
       void supabase.removeChannel(channel);
       recorderRef.current?.stop();
       streamRef.current?.getTracks().forEach(track => track.stop());
@@ -89,8 +92,15 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       const ext = (attachment.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
       path = uploadPathsRef.current.get(attachment) ?? (spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext);
       uploadPathsRef.current.set(attachment, path);
-      await uploadResumable(attachment, path, options);
-      if (options.signal?.aborted) { await supabase.storage.from("only-us-media").remove([path]); throw new DOMException("Upload cancelled", "AbortError"); }
+      try {
+        await uploadResumable(attachment, path, options);
+        if (options.signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          await supabase.storage.from("only-us-media").remove([path]);
+        }
+        throw error;
+      }
     }
     const { error } = await supabase.from("messages").insert({
       space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",

@@ -57,11 +57,13 @@ export default function ProfileView({ spaceId, user }: Props) {
   useEffect(() => {
     let active = true;
     load().catch(error => { if (active) setMessage(error instanceof Error ? error.message : "Не удалось загрузить профили."); });
+    const refreshOnVisible = () => { if (document.visibilityState === "visible") void load().catch(error => { if (active) setMessage(error instanceof Error ? error.message : "Не удалось обновить профили."); }); };
+    document.addEventListener("visibilitychange", refreshOnVisible);
     const channel = supabase.channel("react-profiles-" + spaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => {
         if (active) void load().catch(error => setMessage(error instanceof Error ? error.message : "Не удалось обновить профили."));
       }).subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    return () => { active = false; document.removeEventListener("visibilitychange", refreshOnVisible); void supabase.removeChannel(channel); };
   }, [load, spaceId]);
 
   function choose(kind: UploadKind, file: File | undefined) {
