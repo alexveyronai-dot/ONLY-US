@@ -5,6 +5,7 @@ type Props = { onAuthenticated: () => void };
 export default function AuthScreen({ onAuthenticated }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [mode, setMode] = useState<"login" | "signup" | "recovery">("login");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -38,10 +39,13 @@ export default function AuthScreen({ onAuthenticated }: Props) {
   }
 
   async function saveNewPassword(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setStatus("");
+    event.preventDefault(); setStatus("");
+    if (password.length < 6) { setStatus("Пароль должен содержать минимум 6 символов."); return; }
+    if (password !== confirmPassword) { setStatus("Пароли не совпадают."); return; }
+    setBusy(true);
     const { error } = await supabase.auth.updateUser({ password }); setBusy(false);
     if (error) setStatus(error.message);
-    else { window.history.replaceState(null, "", window.location.pathname); setPassword(""); setMode("login"); setStatus("Пароль обновлён. Теперь войди с новым паролем."); }
+    else { window.history.replaceState(null, "", window.location.pathname); setPassword(""); setConfirmPassword(""); setMode("login"); setStatus("Пароль обновлён. Теперь войди с новым паролем."); }
   }
 
   return <main className="auth-screen"><section className="auth-card">
@@ -50,6 +54,7 @@ export default function AuthScreen({ onAuthenticated }: Props) {
     <form onSubmit={recoveryCallback ? saveNewPassword : submit}>
       {!recoveryCallback ? (<label className="field"><span>Электронная почта</span><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>) : null}
       {(mode !== "recovery" || recoveryCallback) && <label className="field"><span>{recoveryCallback ? "Новый пароль" : "Пароль"}</span><input type="password" minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} required value={password} onChange={e => setPassword(e.target.value)} placeholder="Не менее 6 символов" /></label>}
+      {recoveryCallback && <label className="field"><span>Повтори новый пароль</span><input type="password" minLength={6} autoComplete="new-password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Повтори пароль" /></label>}
       <button className="primary-button" type="submit" disabled={busy}>{busy ? "Подожди…" : recoveryCallback ? "Сохранить пароль" : mode === "login" ? "Войти" : mode === "signup" ? "Создать аккаунт" : "Отправить ссылку"}</button>
     </form>
     {mode === "login" && <button className="secondary-button" disabled={busy} onClick={googleSignIn} type="button">Продолжить с Google</button>}
