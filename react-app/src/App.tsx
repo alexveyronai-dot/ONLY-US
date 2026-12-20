@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { animate } from "animejs";
+import { AnimatePresence, motion } from "motion/react";
 import type { Session } from "@supabase/supabase-js";
 import { ThinkingOrb } from "thinking-orbs";
 import AuthScreen from "./components/AuthScreen";
@@ -18,6 +20,7 @@ export default function App() {
   const [space, setSpace] = useState<SpaceSummary | null>(null);
   const [tab, setTab] = useState<Tab>("chat");
   const [inviteCopied, setInviteCopied] = useState(false);
+  const brandRef = useRef<HTMLDivElement>(null);
   const [recovery, setRecovery] = useState(window.location.hash.includes("type=recovery"));
   useEffect(() => {
     let active = true;
@@ -32,6 +35,12 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => { active = false; listener.subscription.unsubscribe(); window.removeEventListener("hashchange", onHash); };
   }, []);
+  useEffect(() => {
+    const node = brandRef.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = animate(node, { rotate: [-7, 0], scale: [0.92, 1], duration: 420, ease: "outBack" });
+    return () => animation.cancel();
+  }, [tab]);
   const handleSpaceReady = useCallback((nextSpace: SpaceSummary) => setSpace(nextSpace), []);
   const handleAuthenticated = useCallback(() => { void supabase.auth.getSession().then(({ data }) => setSession(data.session)); }, []);
   if (checking) return <main className="loading-screen"><ThinkingOrb state="connecting" size={64} theme="dark" /><span>Подключаем ONLY US</span></main>;
@@ -39,14 +48,14 @@ export default function App() {
   if (!session) return <AuthScreen onAuthenticated={handleAuthenticated} />;
   if (!space) return <SpaceGate onReady={handleSpaceReady} />;
   return <main className="workspace-screen">
-    <header className="workspace-header"><div className="brand-mark small">◒</div><span>ONLY US</span>{space.member_count < 2 && <button className="invite-code-button" type="button" onClick={() => { void navigator.clipboard.writeText(space.invite_code).then(() => setInviteCopied(true)).catch(() => setInviteCopied(false)); }}>{inviteCopied ? "Код скопирован" : "Код · " + space.invite_code}</button>}<span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
-    <div className="workspace-content">
+    <header className="workspace-header"><div ref={brandRef} className="brand-mark small">◒</div><span>ONLY US</span>{space.member_count < 2 && <button className="invite-code-button" type="button" onClick={() => { void navigator.clipboard.writeText(space.invite_code).then(() => setInviteCopied(true)).catch(() => setInviteCopied(false)); }}>{inviteCopied ? "Код скопирован" : "Код · " + space.invite_code}</button>}<span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
+    <div className="workspace-content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.2 }}>
       {tab === "chat" && <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} /> }
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
       {tab === "gallery" && <GalleryView spaceId={space.space_id} /> }
       {tab === "profile" && <ProfileView spaceId={space.space_id} user={session.user} /> }
       {tab === "settings" && <SettingsView /> }
-    </div>
+    </motion.div></AnimatePresence></div>
     <nav className="bottom-nav" aria-label="Разделы ONLY US">
       <button className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button"><span>◌</span>Чат</button>
       <button className={tab === "moments" ? "active" : ""} onClick={() => setTab("moments")} type="button"><span>▧</span>Моменты</button>
