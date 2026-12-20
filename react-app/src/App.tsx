@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Session } from "@supabase/supabase-js";
-import { MessageCircle, Heart, Images, UserRound, SlidersHorizontal, ArrowLeft, LogOut, Copy } from "lucide-react";
+import { MessageCircle, Heart, Images, UserRound, SlidersHorizontal, ArrowLeft, Copy } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import AuthScreen from "./components/AuthScreen";
 import ChatView from "./components/ChatView";
@@ -108,12 +108,12 @@ export default function App() {
         <button className="space-launch-card profile-launch" onClick={() => navigate("profile")} type="button"><span className="space-launch-icon"><UserRound /></span><strong>Мой аккаунт</strong><small>Твоя личная вселенная</small></button>
         <button className="space-launch-card settings-launch" onClick={() => navigate("settings")} type="button"><span className="space-launch-icon"><SlidersHorizontal /></span><strong>Настройки</strong><small>Внешний вид и поведение</small></button>
       </div>
-      <footer className="home-space-footer"><span>{space.member_count}/2 участника</span><button type="button" onClick={() => void supabase.auth.signOut()}><LogOut size={14}/>Выйти</button></footer>
+      <footer className="home-space-footer"><span>{space.member_count}/2 участника</span><span>Личное пространство для двоих</span></footer>
     </section>;
     if (route === "chat") return <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} onOpenPartner={() => navigate("partner")} />;
     if (route === "moments") return <MomentsView spaceId={space.space_id} user={session.user} />;
     if (route === "gallery") return <GalleryView spaceId={space.space_id} />;
-    if (route === "profile") return <ProfileView spaceId={space.space_id} user={session.user} />;
+    if (route === "profile") return <ProfileView spaceId={space.space_id} user={session.user} onSignOut={() => void supabase.auth.signOut()} />;
     if (route === "partner") return <PartnerProfileView spaceId={space.space_id} user={session.user} />;
     if (route === "settings") return <SettingsView />;
     return null;
