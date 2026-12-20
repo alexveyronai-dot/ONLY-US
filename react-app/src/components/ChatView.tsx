@@ -180,8 +180,14 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         if (error) throw error;
         setEditingMessage(null);
       } else {
-        if (text) await uploadAndSend(text, null);
-        for (const photo of selectedPhotos) await uploadAndSend("", photo);
+        if (text) {
+          await uploadAndSend(text, null);
+          setDraft("");
+        }
+        for (const photo of selectedPhotos) {
+          await uploadAndSend("", photo);
+          setSelectedPhotos(current => current.filter(item => item !== photo));
+        }
       }
       setSelectedPhotos([]);
       setReplyTo(null);
