@@ -984,3 +984,49 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
     touch-action:pan-y;
   }
 }
+
+
+/* Final mobile chat layout: grid reserves a dedicated row for the composer. */
+@media(max-width:599px){
+  .app-shell:not(.space-onboarding){
+    height:100dvh!important;
+    min-height:0!important;
+    overflow:hidden!important;
+  }
+  .app-shell:not(.space-onboarding)>#mainContent{
+    display:flex!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:0!important;
+    overflow:hidden!important;
+  }
+  #view-chat.active{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto auto!important;
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:100%!important;
+    overflow:hidden!important;
+    align-content:stretch!important;
+  }
+  #view-chat .messages{
+    grid-row:3!important;
+    min-height:0!important;
+    height:100%!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    -webkit-overflow-scrolling:touch!important;
+    overscroll-behavior:contain!important;
+    touch-action:pan-y!important;
+  }
+  #view-chat .composer{
+    grid-row:7!important;
+    position:relative!important;
+    inset:auto!important;
+    align-self:end!important;
+    margin-top:6px!important;
+    flex:none!important;
+  }
+}
