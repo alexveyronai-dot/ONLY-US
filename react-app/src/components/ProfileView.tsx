@@ -10,7 +10,6 @@ const columns = "user_id,display_name,status,avatar_path,profile_background_path
 
 export default function ProfileView({ spaceId, user }: Props) {
   const [profile, setProfile] = useState<ProfileViewModel | null>(null);
-  const [partner, setPartner] = useState<ProfileViewModel | null>(null);
   const [name, setName] = useState("");
   const [statusText, setStatusText] = useState("");
   const [opacity, setOpacity] = useState(22);
@@ -50,7 +49,6 @@ export default function ProfileView({ spaceId, user }: Props) {
     }
     const resolved = await Promise.all(rows.map(resolveProfile));
     setProfile(resolved.find(row => row.user_id === user.id) ?? null);
-    setPartner(resolved.find(row => row.user_id !== user.id) ?? null);
     const own = resolved.find(row => row.user_id === user.id);
     if (own) {
       setName(own.display_name); setStatusText(own.status);
@@ -137,7 +135,7 @@ export default function ProfileView({ spaceId, user }: Props) {
 
   return <section className="content-view">
     <header className="section-heading"><p className="eyebrow">ONLY US · ДВЕ ВСЕЛЕННЫЕ</p><h2>Профили</h2><p className="muted">У каждого своё оформление, фон и стеклянные поверхности.</p></header>
-    <div className="universes-grid">{profile && card(profile, true)}{partner && card(partner, false)}</div>
+    <div className="universes-grid own-profile-only">{profile && card(profile, true)}</div>
     {profile && <form className="profile-form" onSubmit={save}>
       <h3>Настроить свою вселенную</h3>
       <label className="field"><span>Имя</span><input value={name} onChange={e => setName(e.target.value)} maxLength={40} required /></label>
