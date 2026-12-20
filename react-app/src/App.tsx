@@ -17,6 +17,7 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [space, setSpace] = useState<SpaceSummary | null>(null);
   const [tab, setTab] = useState<Tab>("chat");
+  const [inviteCopied, setInviteCopied] = useState(false);
   const [recovery, setRecovery] = useState(window.location.hash.includes("type=recovery"));
   useEffect(() => {
     let active = true;
@@ -38,7 +39,7 @@ export default function App() {
   if (!session) return <AuthScreen onAuthenticated={handleAuthenticated} />;
   if (!space) return <SpaceGate onReady={handleSpaceReady} />;
   return <main className="workspace-screen">
-    <header className="workspace-header"><div className="brand-mark small">◒</div><span>ONLY US</span><span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
+    <header className="workspace-header"><div className="brand-mark small">◒</div><span>ONLY US</span>{space.member_count < 2 && <button className="invite-code-button" type="button" onClick={() => { void navigator.clipboard.writeText(space.invite_code).then(() => setInviteCopied(true)).catch(() => setInviteCopied(false)); }}>{inviteCopied ? "Код скопирован" : "Код · " + space.invite_code}</button>}<span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
     <div className="workspace-content">
       {tab === "chat" && <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} /> }
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
