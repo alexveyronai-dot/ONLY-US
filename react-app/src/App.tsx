@@ -4,11 +4,13 @@ import { ThinkingOrb } from "thinking-orbs";
 import AuthScreen from "./components/AuthScreen";
 import ChatView from "./components/ChatView";
 import MomentsView from "./components/MomentsView";
+import GalleryView from "./components/GalleryView";
 import ProfileView from "./components/ProfileView";
 import SpaceGate from "./components/SpaceGate";
+import SettingsView from "./components/SettingsView";
 import { supabase } from "./lib/supabase";
 import type { SpaceSummary } from "./lib/space";
-type Tab = "chat" | "moments" | "profile";
+type Tab = "chat" | "moments" | "gallery" | "profile" | "settings";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -40,12 +42,16 @@ export default function App() {
     <div className="workspace-content">
       {tab === "chat" && <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} /> }
       {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
+      {tab === "gallery" && <GalleryView spaceId={space.space_id} /> }
       {tab === "profile" && <ProfileView spaceId={space.space_id} user={session.user} /> }
+      {tab === "settings" && <SettingsView /> }
     </div>
     <nav className="bottom-nav" aria-label="Разделы ONLY US">
       <button className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button"><span>◌</span>Чат</button>
       <button className={tab === "moments" ? "active" : ""} onClick={() => setTab("moments")} type="button"><span>▧</span>Моменты</button>
+      <button className={tab === "gallery" ? "active" : ""} onClick={() => setTab("gallery")} type="button"><span>▧</span>Галерея</button>
       <button className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")} type="button"><span>◉</span>Профиль</button>
+      <button className={tab === "settings" ? "active" : ""} onClick={() => setTab("settings")} type="button"><span>⚙</span>Настройки</button>
     </nav>
   </main>;
 }
