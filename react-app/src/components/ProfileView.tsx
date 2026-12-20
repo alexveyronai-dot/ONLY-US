@@ -104,14 +104,23 @@ export default function ProfileView({ spaceId, user }: Props) {
   }
 
   const fileControl = (kind: UploadKind, label: string) => <label className="profile-file"><span>{label}</span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => choose(kind, e.target.files?.[0])} /><small>{files[kind]?.name || "Выбрать файл"}</small></label>;
-  const card = (row: ProfileViewModel, own: boolean) => <article className={"universe-card " + (own ? "own" : "partner")}>
-    <div className="universe-cover" style={{ backgroundImage: row.backgroundUrl ? "linear-gradient(180deg,transparent,#08090eaa),url(" + row.backgroundUrl + ")" : undefined }}>
-      <div className="universe-avatar">{row.avatarUrl ? <img src={row.avatarUrl} alt="" /> : row.display_name.trim().charAt(0).toUpperCase()}</div>
-      <div className="universe-glass" style={{ backgroundImage: row.glassUrl ? "url(" + row.glassUrl + ")" : undefined, opacity: Number(row.glass_opacity), backdropFilter: "blur(" + row.glass_blur + "px)" }} />
-      <div className="universe-copy"><strong>{row.display_name}</strong><span>{row.status || (own ? "Твоя вселенная" : "Её вселенная")}</span></div>
-    </div>
-    <p className="universe-label">{own ? "ТВОЙ ПРОФИЛЬ" : "ПРОФИЛЬ ВТОРОГО УЧАСТНИКА"}</p>
-  </article>;
+  const card = (row: ProfileViewModel, own: boolean) => {
+    const avatarUrl = own ? urls.avatar || row.avatarUrl : row.avatarUrl;
+    const backgroundUrl = own ? urls.background || row.backgroundUrl : row.backgroundUrl;
+    const glassUrl = own ? urls.glass || row.glassUrl : row.glassUrl;
+    const displayName = own ? name || row.display_name : row.display_name;
+    const displayStatus = own ? statusText : row.status;
+    const glassOpacity = own ? opacity / 100 : Number(row.glass_opacity);
+    const glassBlur = own ? blur : row.glass_blur;
+    return <article className={"universe-card " + (own ? "own" : "partner")}>
+      <div className="universe-cover" style={{ backgroundImage: backgroundUrl ? "linear-gradient(180deg,transparent,#08090eaa),url(" + backgroundUrl + ")" : undefined }}>
+        <div className="universe-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : displayName.trim().charAt(0).toUpperCase()}</div>
+        <div className="universe-glass" style={{ backgroundImage: glassUrl ? "url(" + glassUrl + ")" : undefined, opacity: glassOpacity, backdropFilter: "blur(" + glassBlur + "px)" }} />
+        <div className="universe-copy"><strong>{displayName}</strong><span>{displayStatus || (own ? "Твоя вселенная" : "Её вселенная")}</span></div>
+      </div>
+      <p className="universe-label">{own ? "ТВОЙ ПРОФИЛЬ" : "ПРОФИЛЬ ВТОРОГО УЧАСТНИКА"}</p>
+    </article>;
+  };
 
   return <section className="content-view">
     <header className="section-heading"><p className="eyebrow">ONLY US · ДВЕ ВСЕЛЕННЫЕ</p><h2>Профили</h2><p className="muted">У каждого своё оформление, фон и стеклянные поверхности.</p></header>
