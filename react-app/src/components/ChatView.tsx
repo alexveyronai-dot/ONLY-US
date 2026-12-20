@@ -155,15 +155,42 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     if ((!text && !selectedPhotos.length) || busy) return;
     setBusy(true); setStatus("Отправляем…");
     try {
-      if (text) await uploadAndSend(text, null);
-      for (const photo of selectedPhotos) await uploadAndSend("", photo);
+      if (editingMessage) {
+        const { error } = await db.rpc("edit_message", { p_message_id: editingMessage.id, p_content: text });
+        if (error) throw error;
+        setEditingMessage(null);
+      } else {
+        if (text) await uploadAndSend(text, null);
+        for (const photo of selectedPhotos) await uploadAndSend("", photo);
+      }
       setSelectedPhotos([]);
+      setReplyTo(null);
       setDraft("");
       setStatus("");
       await load();
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Не удалось отправить сообщение.");
     } finally { setBusy(false); }
+  }
+
+  async function deleteForMe(message: Message) {
+    const { error } = await db.from("message_hidden_for").insert({ message_id: message.id, space_id: spaceId, user_id: user.id });
+    if (error) { setStatus("Не удалось удалить сообщение: " + error.message); return; }
+    setMessages(current => current.filter(item => item.id !== message.id));
+  }
+
+  async function deleteForEveryone(message: Message) {
+    if (!window.confirm("Удалить сообщение у обоих участников?")) return;
+    const { error } = await db.rpc("delete_message_for_everyone", { p_message_id: message.id });
+    if (error) { setStatus("Не удалось удалить сообщение: " + error.message); return; }
+    if (message.attachment_path && message.user_id === user.id) await supabase.storage.from("only-us-media").remove([message.attachment_path]);
+    await load();
+  }
+
+  async function togglePin(message: Message) {
+    const { error } = await db.rpc("toggle_pin_message", { p_message_id: message.id });
+    if (error) { setStatus("Не удалось изменить закрепление: " + error.message); return; }
+    await load();
   }
 
   async function toggleReaction(message: Message, emoji: string) {
@@ -242,15 +269,27 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   return <section className="chat-view">
     <header className="chat-top">
       <div className="chat-person"><button className="chat-partner-avatar" type="button" onClick={onOpenPartner} disabled={!partner} aria-label="Открыть профиль собеседника">{partner?.avatarUrl ? <img src={partner.avatarUrl} alt="" /> : "♡"}</button><div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>{partner?.display_name || "Наш диалог"}</h2><span>{memberCount < 2 ? "Ждём второго участника" : partner?.status || "Приватный диалог · 2 участника"}</span></div></div>
-      <div className="chat-top-actions"><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
+      <div className="chat-top-actions"><button className="chat-tool-button" type="button" onClick={() => setSearchOpen(value => !value)} aria-label="Поиск">⌕</button><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
     </header>
-    <div className="chat-messages" aria-live="polite" ref={listRef}>
-      {messages.map(message => <motion.article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")} initial={{ opacity: 0, y: 9, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+    {searchOpen && <div className="chat-search"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Найти в переписке…" /><button type="button" onClick={() => { setSearch(""); setSearchOpen(false); }} aria-label="Закрыть поиск">×</button></div>}
+    {messages.some(message => message.pinned_at && !message.deleted_at) && <button className="chat-pinned-bar" type="button" onClick={() => { const pinned = messages.find(message => message.pinned_at && !message.deleted_at); if (pinned) document.getElementById("message-" + pinned.id)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>⌖ Закреплённое сообщение</button>}
+    <div className="chat-messages" aria-live="polite" ref={listRef} onScroll={event => { const el = event.currentTarget; nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
+      {messages.filter(message => !search || message.content.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(message => <motion.article id={"message-" + message.id} key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")} initial={{ opacity: 0, y: 9, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+        {message.reply_to_id && <button className="message-reply-quote" type="button" onClick={() => document.getElementById("message-" + message.reply_to_id)?.scrollIntoView({ behavior: "smooth", block: "center" })}>↳ Ответ на сообщение</button>}
+        {message.deleted_at ? <p className="message-deleted">Сообщение удалено</p> : <>
         {message.attachment_type === "image" && message.mediaUrl && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-attachment-image" src={message.mediaUrl} alt={message.attachment_name || "Фото"} loading="lazy" /></a>}
         {message.attachment_type === "video" && message.mediaUrl && <video className={message.attachment_name?.startsWith("video-circle-") ? "message-attachment-video circle" : "message-attachment-video"} src={message.mediaUrl} controls playsInline preload="metadata" />}
         {message.attachment_type === "audio" && message.mediaUrl && <audio className="message-attachment-audio" src={message.mediaUrl} controls preload="metadata" />}
         {message.content && message.content !== message.attachment_name && <p>{message.content}</p>}
-        <time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+        </>}
+        <div className="message-meta"><time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>{message.edited_at && <small>изменено</small>}</div>
+        <div className="message-actions">
+          <button type="button" onClick={() => { setReplyTo(message); setEditingMessage(null); }} aria-label="Ответить">↩</button>
+          {message.user_id === user.id && !message.deleted_at && <button type="button" onClick={() => { setEditingMessage(message); setReplyTo(null); setDraft(message.content); }} aria-label="Редактировать">✎</button>}
+          <button type="button" onClick={() => void togglePin(message)} aria-label="Закрепить">⌖</button>
+          <button type="button" onClick={() => void deleteForMe(message)} aria-label="Удалить у себя">⌫</button>
+          {message.user_id === user.id && !message.deleted_at && <button type="button" onClick={() => void deleteForEveryone(message)} aria-label="Удалить у всех">×</button>}
+        </div>
         <div className="message-reactions">
           {EMOJI.map(emoji => {
             const count = message.reactions.filter(item => item.emoji === emoji).length;
@@ -262,6 +301,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
       {!messages.length && <p className="chat-empty">{status || "Здесь начнётся ваша переписка."}</p>}
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
+    {(replyTo || editingMessage) && <div className="composer-context"><span>{editingMessage ? "Редактирование" : "Ответ на сообщение"}: {(editingMessage || replyTo)?.content || "Вложение"}</span><button type="button" onClick={() => { setReplyTo(null); setEditingMessage(null); setDraft(""); }}>×</button></div>}
     <form className="chat-composer" onSubmit={send}>
       <input ref={photoInputRef} type="file" accept="image/*" multiple hidden onChange={event => { const files = Array.from(event.target.files ?? []).filter(file => file.type.startsWith("image/") && file.size <= MAX_FILE); setSelectedPhotos(current => [...current, ...files].slice(0, 10)); event.target.value = ""; }} />
       <button className="photo-attach-button" type="button" onClick={() => photoInputRef.current?.click()} aria-label="Добавить фотографии"><ImagePlus size={19} /></button>
