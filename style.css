@@ -153,7 +153,7 @@ input:focus,textarea:focus{border-color:var(--white)}
 .message-reactions{margin-top:6px}
 .message .reaction-button{color:inherit;border-color:currentColor}
 .message .reaction-button.selected{background:rgba(128,128,128,.18)}
-.composer{position:sticky;bottom:calc(82px + env(safe-area-inset-bottom));align-items:center;padding:9px 0 8px;border-top:1px solid var(--line);margin-top:2px}
+.composer{position:relative;bottom:auto;z-index:2;flex:0 0 auto;align-items:center;padding:9px 0 8px;border-top:1px solid var(--line);margin-top:2px}
 .composer input{border-radius:22px;min-height:46px;padding:12px 16px}
 .attachment-button{width:42px;height:42px;flex-basis:42px;border-radius:50%;font-size:23px}
 .send-button{width:44px;height:44px;flex-basis:44px}
