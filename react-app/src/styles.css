@@ -128,3 +128,18 @@ h1 { margin: 13px 0; font-size: clamp(30px, 8vw, 42px); letter-spacing: -.055em;
   .composer-icon, .record-button, .send-button { flex-basis: 34px; width: 34px; height: 34px; border-radius: 11px; }
   .chat-composer input { padding: 0 9px; font-size: 12px; }
 }
+
+.chat-top-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.call-tools { position: relative; }
+.call-tools-toggle { border: 1px solid #ffffff20; border-radius: 10px; background: #ffffff08; color: #bfc0c8; padding: 7px 10px; font-size: 10px; }
+.call-tools-panel { position: absolute; z-index: 8; top: calc(100% + 8px); right: 0; width: min(280px, calc(100vw - 40px)); padding: 12px; border: 1px solid #ffffff24; border-radius: 16px; background: #191a20f5; box-shadow: 0 16px 44px #0009; backdrop-filter: blur(20px); }
+.call-tools-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.call-tools-actions button { border: 1px solid #ffffff20; border-radius: 10px; background: #ffffff0b; color: #e8e8ec; padding: 8px 9px; font-size: 10px; }
+.call-tools-actions button:disabled { opacity: .4; }
+.call-tools-panel p { margin: 10px 0 0; color: #aaaab4; font-size: 10px; line-height: 1.5; }
+.call-media { position: relative; display: grid; place-items: center; overflow: hidden; margin-top: 10px; border-radius: 12px; background: #08090d; min-height: 60px; }
+.call-media.video { aspect-ratio: 4 / 3; }
+.call-media video { width: 100%; height: 100%; max-height: 220px; object-fit: cover; }
+.call-media video + video { position: absolute; right: 8px; bottom: 8px; width: 28%; height: auto; aspect-ratio: 3 / 4; border: 1px solid #ffffff88; border-radius: 9px; }
+.call-media.audio { min-height: 44px; }
+.call-media audio { width: 100%; height: 34px; }
