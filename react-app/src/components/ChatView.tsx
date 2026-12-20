@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import CallPanel from "./CallPanel";
 import FileUpload from "./kokonutui/file-upload";
+import { uploadResumable } from "../lib/uploads";
 
 type Reaction = { id: string; message_id: string; user_id: string; emoji: string };
 type MessageRow = {
@@ -66,7 +67,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages.length]);
 
-  async function uploadAndSend(content: string, attachment: File | null, signal?: AbortSignal) {
+  async function uploadAndSend(content: string, attachment: File | null, options: { signal?: AbortSignal; onProgress?: (percent: number) => void } = {}) {
     let path: string | null = null;
     let type: "image" | "video" | "audio" | null = null;
     if (attachment) {
@@ -77,10 +78,8 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       else throw new Error("Этот формат файла не поддерживается.");
       const ext = (attachment.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
       path = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext;
-      if (signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
-      const { error } = await supabase.storage.from("only-us-media").upload(path, attachment, { contentType: attachment.type, upsert: false });
-      if (error) throw error;
-      if (signal?.aborted) { await supabase.storage.from("only-us-media").remove([path]); throw new DOMException("Upload cancelled", "AbortError"); }
+      await uploadResumable(attachment, path, options);
+      if (options.signal?.aborted) { await supabase.storage.from("only-us-media").remove([path]); throw new DOMException("Upload cancelled", "AbortError"); }
     }
     const { error } = await supabase.from("messages").insert({
       space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",
@@ -184,7 +183,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       multiple
       onUpload={async (uploadFile, helpers) => {
         setStatus("Загружаем " + uploadFile.name + "…");
-        try { helpers.onProgress(10); await uploadAndSend("", uploadFile, helpers.signal); helpers.onProgress(100); setStatus(""); await load(); }
+        try { helpers.onProgress(10); await uploadAndSend("", uploadFile, { signal: helpers.signal, onProgress: helpers.onProgress }); setStatus(""); await load(); }
         catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось загрузить файл."); throw error; }
       }}
       onComplete={() => setStatus("")}
