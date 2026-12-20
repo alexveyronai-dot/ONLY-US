@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { motion } from "motion/react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import CallPanel from "./CallPanel";
@@ -175,7 +176,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       <div className="chat-top-actions"><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
     </header>
     <div className="chat-messages" aria-live="polite" ref={listRef}>
-      {messages.map(message => <article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")}>
+      {messages.map(message => <motion.article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")} initial={{ opacity: 0, y: 9, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
         {message.attachment_type === "image" && message.mediaUrl && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-attachment-image" src={message.mediaUrl} alt={message.attachment_name || "Фото"} loading="lazy" /></a>}
         {message.attachment_type === "video" && message.mediaUrl && <video className={message.attachment_name?.startsWith("video-circle-") ? "message-attachment-video circle" : "message-attachment-video"} src={message.mediaUrl} controls playsInline preload="metadata" />}
         {message.attachment_type === "audio" && message.mediaUrl && <audio className="message-attachment-audio" src={message.mediaUrl} controls preload="metadata" />}
@@ -185,10 +186,10 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
           {EMOJI.map(emoji => {
             const count = message.reactions.filter(item => item.emoji === emoji).length;
             const selected = message.reactions.some(item => item.user_id === user.id && item.emoji === emoji);
-            return <button key={emoji} className={selected ? "reaction selected" : "reaction"} onClick={() => void toggleReaction(message, emoji)} type="button" aria-label={"Реакция " + emoji}>{emoji}{count > 0 && <small>{count}</small>}</button>;
+            return <motion.button key={emoji} className={selected ? "reaction selected" : "reaction"} onClick={() => void toggleReaction(message, emoji)} type="button" aria-label={"Реакция " + emoji} whileTap={{ scale: 0.84 }}>{emoji}{count > 0 && <small>{count}</small>}</motion.button>;
           })}
         </div>
-      </article>)}
+      </motion.article>)}
       {!messages.length && <p className="chat-empty">{status || "Здесь начнётся ваша переписка."}</p>}
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
