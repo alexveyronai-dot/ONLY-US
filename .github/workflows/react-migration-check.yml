@@ -2,7 +2,7 @@ name: React migration check
 
 on:
   push:
-    branches: [migration/react-vite]
+    branches: [migration/react-vite, redesign/liquid-glass]
     paths:
       - "react-app/**"
       - ".github/workflows/react-migration-check.yml"
@@ -12,7 +12,7 @@ on:
       - "react-app/**"
 
 concurrency:
-  group: react-migration-${{ github.ref }}
+  group: react-ui-check-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
