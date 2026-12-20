@@ -12,7 +12,7 @@ on:
       - "react-app/**"
 
 concurrency:
-  group: react-migration-\${{ github.ref }}
+  group: react-migration-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
