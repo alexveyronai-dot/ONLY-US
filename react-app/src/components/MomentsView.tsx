@@ -28,7 +28,7 @@ export default function MomentsView({ spaceId, user }: Props) {
     return () => { void supabase.removeChannel(channel); };
   }, [load, spaceId]);
   async function save(event: FormEvent) {
-    event.preventDefault(); if (!title.trim() || busy) return;
+    event.preventDefault(); if ((!title.trim() && !note.trim() && !file) || busy) return;
     setBusy(true); setStatus("Сохраняем момент…");
     let attachmentPath: string | null = null;
     try {
@@ -38,7 +38,7 @@ export default function MomentsView({ spaceId, user }: Props) {
         const { error: uploadError } = await supabase.storage.from("only-us-media").upload(attachmentPath, file, { upsert: false, contentType: file.type });
         if (uploadError) throw uploadError;
       }
-      const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: title.trim(), note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
+      const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: title.trim() || "Без названия", note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
       if (error) throw error;
       setTitle(""); setNote(""); setFile(null);
       const input = document.getElementById("moment-image") as HTMLInputElement | null; if (input) input.value = "";
@@ -49,7 +49,7 @@ export default function MomentsView({ spaceId, user }: Props) {
   return <section className="content-view">
     <header className="section-heading"><p className="eyebrow">ONLY US · НАША ИСТОРИЯ</p><h2>Моменты</h2><p className="muted">Сохраняйте то, к чему захочется вернуться.</p></header>
     <form className="moment-form" onSubmit={save}>
-      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} required placeholder="Название момента" aria-label="Название момента" />
+      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} placeholder="Название момента" aria-label="Название момента" />
       <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} placeholder="Небольшая заметка…" aria-label="Заметка к моменту" />
       <label className="file-picker" htmlFor="moment-image">＋ {file ? file.name : "Добавить фотографию"}</label>
       <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => setFile(e.target.files?.[0] ?? null)} />
