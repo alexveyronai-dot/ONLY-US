@@ -127,7 +127,7 @@ export default function App() {
           initial={{ opacity: 0, x: 34, scale: 0.985 }}
           animate={{ opacity: isActive ? 1 : 0, x: isActive ? 0 : -18, scale: isActive ? 1 : 0.985 }}
           transition={{ type: "spring", stiffness: 300, damping: 32, mass: 0.8 }}
-          style={{ display: isActive ? "block" : "none", pointerEvents: isActive ? "auto" : "none" }}
+          style={{ zIndex: isActive ? 3 : 1, pointerEvents: isActive ? "auto" : "none" }}
           aria-hidden={!isActive} inert={!isActive}>
           {route !== "home" && route !== "chat" && <header className="space-header">
             <button className="space-back" type="button" onClick={goBack} aria-label="Назад"><ArrowLeft /></button>
