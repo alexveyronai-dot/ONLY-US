@@ -1253,3 +1253,8 @@ body{min-height:100svh}
 .message-sender{display:flex;align-items:center;gap:6px}
 .message-sender-avatar,.message-sender-avatar-fallback{width:20px;height:20px;flex:0 0 20px;border-radius:50%;display:inline-grid;place-items:center;object-fit:cover}
 .message-sender-avatar-fallback{background:rgba(128,128,128,.2);font-size:9px;font-weight:800}
+
+/* Each participant has an independent full-size profile universe */
+.partner-universe{min-height:clamp(300px,56vh,480px);border-color:rgba(160,195,215,.2);box-shadow:0 20px 58px rgba(0,0,0,.22)}
+.partner-universe .profile-glass-card{border-color:rgba(190,220,235,.28)}
+.partner-universe .profile-universe-footer{color:rgba(220,238,248,.76)}
