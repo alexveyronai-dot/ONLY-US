@@ -81,7 +81,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         receipts: receiptRows.filter((item: Receipt) => item.message_id === row.id) } as Message;
     }));
     setMessages(current => {
-      const merged = new Map(current.map(message => [message.id, message]));
+      const merged = new Map<string, Message>(current.filter(message => !hidden.has(message.id)).map(message => [message.id, message] as const));
       mapped.forEach(message => merged.set(message.id, message));
       return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
     });
@@ -104,6 +104,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_receipts", filter: "space_id=eq." + spaceId }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_hidden_for", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .subscribe();
     return () => {
@@ -332,7 +333,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     {messages.some(message => message.pinned_at && !message.deleted_at) && <button className="chat-pinned-bar" type="button" onClick={() => { const pinned = messages.find(message => message.pinned_at && !message.deleted_at); if (pinned) document.getElementById("message-" + pinned.id)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>⌖ Закреплённое сообщение</button>}
     <div className="chat-messages" aria-live="polite" ref={listRef} onScroll={event => { const el = event.currentTarget; nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 100; }}>
       {messages.filter(message => !search || message.content.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(message => <motion.article id={"message-" + message.id} key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")} initial={{ opacity: 0, y: 9, scale: 0.99 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
-        {message.reply_to_id && <button className="message-reply-quote" type="button" onClick={() => document.getElementById("message-" + message.reply_to_id)?.scrollIntoView({ behavior: "smooth", block: "center" })}>↳ Ответ на сообщение</button>}
+        {message.reply_to_id && <button className="message-reply-quote" type="button" onClick={() => document.getElementById("message-" + message.reply_to_id)?.scrollIntoView({ behavior: "smooth", block: "center" })}>↳ {messages.find(item => item.id === message.reply_to_id)?.content || "Ответ на сообщение"}</button>}
         {message.deleted_at ? <p className="message-deleted">Сообщение удалено</p> : <>
         {message.attachment_type === "image" && message.mediaUrl && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-attachment-image" src={message.mediaUrl} alt={message.attachment_name || "Фото"} loading="lazy" /></a>}
         {message.attachment_type === "video" && message.mediaUrl && <video className={message.attachment_name?.startsWith("video-circle-") ? "message-attachment-video circle" : "message-attachment-video"} src={message.mediaUrl} controls playsInline preload="metadata" />}
