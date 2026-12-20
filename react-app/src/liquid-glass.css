@@ -191,3 +191,65 @@ h1,h2,h3 { color:#f5f7fa; }
   .bottom-nav button svg { width:18px; height:18px; }
   .bottom-nav button span { font-size:8px; }
 }
+
+/* Screen-level refinement */
+body { overflow-x:hidden; }
+.workspace-screen { width:100%; max-width:980px; min-height:100dvh; }
+.workspace-content { min-width:0; }
+.content-view { padding:clamp(10px,2.5vw,22px) 2px calc(28px + env(safe-area-inset-bottom)); }
+.section-heading { margin:clamp(14px,3vw,24px) 0 22px; }
+.section-heading h2 { font-size:clamp(25px,5vw,34px); }
+.gallery-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.gallery-item { overflow:hidden; border:1px solid rgba(255,255,255,.15); border-radius:17px; background:rgba(255,255,255,.065); box-shadow:0 10px 28px rgba(0,0,0,.18); }
+.gallery-item img,.gallery-item video { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+.gallery-audio { padding:13px; border:1px solid rgba(255,255,255,.14); border-radius:15px; background:rgba(255,255,255,.07); }
+.universes-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.universe-cover { position:relative; min-height:190px; padding:16px; overflow:hidden; background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.025)); box-shadow:var(--lg-shadow); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); }
+.universe-avatar { width:48px; height:48px; display:grid; place-items:center; overflow:hidden; border-radius:50%; }
+.universe-avatar img { width:100%; height:100%; object-fit:cover; }
+.universe-glass { position:absolute; inset:auto 10px 10px; height:68px; border:1px solid rgba(255,255,255,.2); border-radius:15px; background:rgba(255,255,255,.09); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.universe-copy { position:relative; z-index:1; margin-top:34px; }
+.universe-copy strong { display:block; font-size:15px; }
+.universe-copy span,.universe-label { color:var(--lg-muted); font-size:10px; }
+.settings-view { display:grid; gap:13px; }
+.settings-group { display:grid; gap:14px; }
+.settings-group h3 { margin:0; font-size:14px; letter-spacing:-.02em; }
+.theme-presets,.settings-colors { display:flex; flex-wrap:wrap; gap:9px; }
+.settings-toggle { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:44px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.075); color:#e2e7ed; font-size:12px; }
+.settings-toggle:last-child { border-bottom:0; }
+.settings-select { display:grid; gap:7px; color:var(--lg-muted); font-size:11px; }
+.settings-select select { width:100%; min-height:44px; padding:0 12px; }
+.lab-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.lab-actions .secondary-button { width:auto; flex:1 1 130px; }
+.lab-result,.lab-chat { border:1px solid rgba(255,255,255,.14); border-radius:18px; background:rgba(255,255,255,.055); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.chat-top-actions { display:flex; align-items:center; gap:8px; }
+.chat-top-actions button { min-width:40px; min-height:40px; border:1px solid rgba(255,255,255,.15); border-radius:13px; background:rgba(255,255,255,.07); color:#e7edf5; }
+.bottom-nav button { position:relative; isolation:isolate; }
+.bottom-nav button > svg,.bottom-nav button > span:not(.nav-active-glass) { position:relative; z-index:1; }
+.bottom-nav button.active { color:#f5f8fc; background:transparent; border-color:transparent; box-shadow:none; }
+.nav-active-glass { position:absolute; z-index:0; inset:0; border:1px solid rgba(255,255,255,.17); border-radius:16px; background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.075)); box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 14px rgba(0,0,0,.12); }
+.bottom-nav button:focus-visible { outline-offset:-2px; }
+@media (max-width:420px) {
+  .gallery-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .universes-grid { grid-template-columns:1fr; }
+  .chat-top-actions { gap:5px; }
+}
+@media (max-width:360px) {
+  .workspace-header { letter-spacing:.07em; }
+  .invite-code-button { max-width:124px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .workspace-header .quiet-button { padding-inline:4px; }
+  .gallery-grid { gap:5px; }
+}
+@media (max-width:700px) {
+  input,select,textarea { font-size:16px; }
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .workspace-screen { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  .bottom-nav { min-height:56px; bottom:max(5px,env(safe-area-inset-bottom)); }
+  .bottom-nav button { min-height:44px; }
+  .chat-view { min-height:calc(100dvh - 112px); }
+  .chat-messages { max-height:48dvh; }
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .gallery-item,.universe-cover,.settings-group,.lab-result,.lab-chat,.gallery-audio { background:rgba(25,31,41,.96); }
+}
