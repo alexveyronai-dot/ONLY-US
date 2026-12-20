@@ -198,6 +198,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     setLoadingOlder(true);
     const scroller = listRef.current;
     const oldHeight = scroller?.scrollHeight ?? 0;
+    const oldScrollTop = scroller?.scrollTop ?? 0;
     nearBottomRef.current = false;
     try {
       const first = messages[0];
@@ -225,7 +226,9 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         } as Message;
       }));
       setMessages(current => [...mapped, ...current]);
-      requestAnimationFrame(() => { if (scroller) scroller.scrollTop = scroller.scrollHeight - oldHeight; });
+      requestAnimationFrame(() => {
+        if (scroller) scroller.scrollTop = oldScrollTop + (scroller.scrollHeight - oldHeight);
+      });
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Не удалось загрузить историю.");
     } finally { setLoadingOlder(false); }
