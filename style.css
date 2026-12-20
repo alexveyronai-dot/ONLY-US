@@ -953,18 +953,35 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
 
 
 
-/* Mobile chat layout: real flex column with a dedicated scrolling message region. */
+
+/* Mobile viewport and chat layout: reserve real space for the message scroller. */
 @media(max-width:599px){
+  html,body{
+    width:100%!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+  }
   .app-shell:not(.space-onboarding){
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:100%!important;
     height:100dvh!important;
     min-height:0!important;
-    padding-bottom:calc(92px + env(safe-area-inset-bottom))!important;
+    margin:0 auto!important;
+    padding:env(safe-area-inset-top) 12px calc(92px + env(safe-area-inset-bottom))!important;
     overflow:hidden!important;
+  }
+  .app-shell:not(.space-onboarding)>.topbar{
+    flex:0 0 66px!important;
+    width:100%!important;
+    min-width:0!important;
   }
   .app-shell:not(.space-onboarding)>#mainContent{
     display:flex!important;
     flex:1 1 0!important;
     flex-direction:column!important;
+    width:100%!important;
+    min-width:0!important;
     min-height:0!important;
     height:0!important;
     overflow:hidden!important;
@@ -973,44 +990,51 @@ button:disabled{cursor:wait;opacity:.52;transform:none;filter:none}
     display:flex!important;
     flex:1 1 0!important;
     flex-direction:column!important;
-    min-height:0!important;
-    height:100%!important;
-    padding-top:12px!important;
-    padding-bottom:8px!important;
-    overflow:hidden!important;
-  }
-  .app-shell #view-chat.active>.conversation-header,
-  .app-shell #view-chat.active>#chatNotice,
-  .app-shell #view-chat.active>.record-tools,
-  .app-shell #view-chat.active>.composer{
-    flex:0 0 auto!important;
-  }
-  .app-shell #view-chat.active>.messages{
-    display:flex!important;
-    flex:1 1 0!important;
+    width:100%!important;
+    min-width:0!important;
     min-height:0!important;
     height:auto!important;
+    padding:12px 0 8px!important;
+    overflow:hidden!important;
+  }
+  #view-chat.active>.conversation-header,
+  #view-chat.active>#chatNotice,
+  #view-chat.active>.record-tools,
+  #view-chat.active>.composer{
+    flex:0 0 auto!important;
+    min-width:0!important;
+  }
+  #view-chat.active>.messages{
+    display:flex!important;
+    flex:1 1 0!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:0!important;
     max-height:none!important;
-    overflow-x:hidden!important;
     overflow-y:auto!important;
+    overflow-x:hidden!important;
     -webkit-overflow-scrolling:touch!important;
     overscroll-behavior-y:contain!important;
     touch-action:pan-y!important;
     padding:12px 2px!important;
   }
-  .app-shell #view-chat.active>.record-tools{
+  #view-chat.active>.record-tools{
     margin:4px 0!important;
   }
-  .app-shell #view-chat.active>.composer{
+  #view-chat.active>.composer{
     position:relative!important;
     inset:auto!important;
     margin:4px 0 0!important;
   }
-  .app-shell #view-chat.active>.attachment-preview,
-  .app-shell #view-chat.active>.record-preview,
-  .app-shell #view-chat.active>.call-panel{
+  #view-chat.active>.attachment-preview,
+  #view-chat.active>.record-preview,
+  #view-chat.active>.call-panel{
     flex:0 0 auto!important;
-    max-height:25dvh!important;
-    overflow:auto!important;
+    min-width:0!important;
+  }
+  .app-shell .bottom-nav{
+    box-sizing:border-box!important;
+    width:calc(100% - 24px)!important;
+    max-width:740px!important;
   }
 }
