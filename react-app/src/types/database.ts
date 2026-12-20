@@ -101,7 +101,13 @@ export type Database = {
           attachment_type: string | null
           content: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
           id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          reply_to_id: string | null
           space_id: string
           user_id: string
         }
@@ -113,7 +119,13 @@ export type Database = {
           attachment_type?: string | null
           content: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           id?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          reply_to_id?: string | null
           space_id: string
           user_id: string
         }
@@ -124,7 +136,13 @@ export type Database = {
           attachment_type?: string | null
           content?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           id?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          reply_to_id?: string | null
           space_id?: string
           user_id?: string
         }
@@ -136,6 +154,24 @@ export type Database = {
             referencedRelation: "spaces"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      message_hidden_for: {
+        Row: { created_at: string; message_id: string; space_id: string; user_id: string }
+        Insert: { created_at?: string; message_id: string; space_id: string; user_id: string }
+        Update: { created_at?: string; message_id?: string; space_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "message_hidden_for_message_id_fkey"; columns: ["message_id"]; isOneToOne: false; referencedRelation: "messages"; referencedColumns: ["id"] },
+          { foreignKeyName: "message_hidden_for_space_id_fkey"; columns: ["space_id"]; isOneToOne: false; referencedRelation: "spaces"; referencedColumns: ["id"] },
+        ]
+      }
+      message_receipts: {
+        Row: { delivered_at: string | null; message_id: string; read_at: string | null; space_id: string; user_id: string }
+        Insert: { delivered_at?: string | null; message_id: string; read_at?: string | null; space_id: string; user_id: string }
+        Update: { delivered_at?: string | null; message_id?: string; read_at?: string | null; space_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "message_receipts_message_id_fkey"; columns: ["message_id"]; isOneToOne: false; referencedRelation: "messages"; referencedColumns: ["id"] },
+          { foreignKeyName: "message_receipts_space_id_fkey"; columns: ["space_id"]; isOneToOne: false; referencedRelation: "spaces"; referencedColumns: ["id"] },
         ]
       }
       moments: {
@@ -292,6 +328,9 @@ export type Database = {
         }[]
       }
       join_our_space: { Args: { p_invite_code: string }; Returns: string }
+      edit_message: { Args: { p_message_id: string; p_content: string }; Returns: undefined }
+      delete_message_for_everyone: { Args: { p_message_id: string }; Returns: undefined }
+      toggle_pin_message: { Args: { p_message_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
