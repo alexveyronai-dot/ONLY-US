@@ -9,10 +9,10 @@ This plan applies only to `redesign/liquid-glass`. Production, the backup branch
 
 ## Kokonut UI
 - Use the component registry to discover and inspect components before choosing one.
-- Candidate: `file-upload` (multi-file queue, per-file progress, retry/cancel, drag/drop).
+- Integrated: `file-upload` is already used by `ChatView` as the attachment queue (up to five files, three concurrent uploads, progress, retry/cancel, drag/drop and image previews). It is connected to the real `uploadResumable` TUS transport and message insert flow.
 - Existing ONLY-US uploads already include resumable TUS behavior, storage integration, retry/cancel, and progress. Do not replace that transport with a simulated or non-resumable uploader.
-- If adopted, use the Kokonut component only as a presentation/queue layer and bridge it to the existing upload service through its `onUpload(file, { onProgress, signal })` contract. Confirm abort semantics and preserve resumability before integration.
-- Candidate: `smooth-tab` for swipe navigation. The current app already has a five-destination bottom navigation and a Motion-based active indicator. Avoid adding a second competing tab system; use swipe gestures only where they map cleanly to an existing screen flow.
+- Keep Kokonut as the presentation/queue layer and bridge it to the existing upload service through its `onUpload(file, { onProgress, signal })` contract. Preserve resumability and storage cleanup on cancellation. Never display synthetic progress as if it came from the network.
+- Evaluated: `smooth-tab` provides swipeable tab panels, but it would duplicate the app's five-destination navigation and introduce a second competing navigation model. Do not install it in the current architecture. Revisit only if a nested tab flow is introduced.
 - Installation must use the documented shadcn registry CLI so packages and aliases are handled correctly. Do not copy registry source manually.
 
 ## Supabase
