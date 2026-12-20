@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { uploadResumable } from "../lib/uploads";
@@ -19,6 +19,11 @@ export default function ProfileView({ spaceId, user }: Props) {
   const [urls, setUrls] = useState<Partial<Record<UploadKind, string>>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Загружаем ваши профили…");
+  const previewUrlsRef = useRef<Partial<Record<UploadKind, string>>>({});
+
+  useEffect(() => () => {
+    Object.values(previewUrlsRef.current).forEach(url => { if (url) URL.revokeObjectURL(url); });
+  }, []);
 
   const resolveProfile = useCallback(async (row: Profile): Promise<ProfileViewModel> => {
     const signed = async (path: string | null) => {
@@ -71,8 +76,12 @@ export default function ProfileView({ spaceId, user }: Props) {
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size > 15 * 1024 * 1024) {
       setMessage("Выбери JPG, PNG, WEBP или GIF размером до 15 МБ."); return;
     }
+    const previousUrl = previewUrlsRef.current[kind];
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    const previewUrl = URL.createObjectURL(file);
+    previewUrlsRef.current[kind] = previewUrl;
     setFiles(prev => ({ ...prev, [kind]: file }));
-    setUrls(prev => ({ ...prev, [kind]: URL.createObjectURL(file) }));
+    setUrls(prev => ({ ...prev, [kind]: previewUrl }));
   }
 
   async function save(event: FormEvent) {
@@ -98,6 +107,8 @@ export default function ProfileView({ spaceId, user }: Props) {
       const { error } = await supabase.from("space_profiles").upsert(payload, { onConflict: "user_id" });
       if (error) throw error;
       setFiles({}); setUrls({});
+      Object.values(previewUrlsRef.current).forEach(url => { if (url) URL.revokeObjectURL(url); });
+      previewUrlsRef.current = {};
       await load(); setMessage("Профиль сохранён. Второй участник увидит изменения.");
     } catch (error) {
       if (uploaded.length) await supabase.storage.from("only-us-media").remove(uploaded);
