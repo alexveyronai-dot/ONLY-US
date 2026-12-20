@@ -79,9 +79,10 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     }));
     setMessages(mapped);
     const incoming = mapped.filter(row => row.user_id !== user.id && !row.deleted_at);
-    if (incoming.length) {
+    const pendingReceipts = incoming.filter(row => !receiptRows.some((receipt: Receipt) => receipt.message_id === row.id && receipt.read_at));
+    if (pendingReceipts.length) {
       const now = new Date().toISOString();
-      await db.from("message_receipts").upsert(incoming.map(row => ({ message_id: row.id, space_id: spaceId, user_id: user.id, delivered_at: now, read_at: now })), { onConflict: "message_id,user_id" });
+      await db.from("message_receipts").upsert(pendingReceipts.map(row => ({ message_id: row.id, space_id: spaceId, user_id: user.id, delivered_at: now, read_at: now })), { onConflict: "message_id,user_id" });
     }
     setStatus(mapped.length ? "" : "Здесь начнётся ваша переписка.");
   }, [spaceId, user.id]);
@@ -313,6 +314,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
     {(replyTo || editingMessage) && <div className="composer-context"><span>{editingMessage ? "Редактирование" : "Ответ на сообщение"}: {(editingMessage || replyTo)?.content || "Вложение"}</span><button type="button" onClick={() => { setReplyTo(null); setEditingMessage(null); setDraft(""); }}>×</button></div>}
+    {selectedPhotos.length > 0 && <div className="photo-preview-row">{selectedPhotos.map((photo,index) => <span className="photo-preview-name" key={photo.name+index}>{photo.name}<button type="button" onClick={() => setSelectedPhotos(current => current.filter((_,i)=>i!==index))} aria-label="Убрать фото">×</button></span>)}</div>}
     <form className="chat-composer" onSubmit={send}>
       <input ref={photoInputRef} type="file" accept="image/*" multiple hidden onChange={event => { const files = Array.from(event.target.files ?? []).filter(file => file.type.startsWith("image/") && file.size <= MAX_FILE); setSelectedPhotos(current => [...current, ...files].slice(0, 10)); event.target.value = ""; }} />
       <button className="photo-attach-button" type="button" onClick={() => photoInputRef.current?.click()} aria-label="Добавить фотографии"><ImagePlus size={19} /></button>
