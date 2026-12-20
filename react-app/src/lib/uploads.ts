@@ -34,6 +34,7 @@ export async function uploadResumable(file: File, path: string, options: UploadO
       },
       uploadDataDuringCreation: true,
       removeFingerprintOnSuccess: true,
+      fingerprint: (currentFile, uploadOptions) => Promise.resolve([uploadOptions.endpoint, path, currentFile.name, currentFile.size, currentFile.lastModified].join("|")),
       chunkSize: 6 * 1024 * 1024,
       retryDelays: [0, 3000, 5000, 10000, 20000],
       onError: error => finish(() => reject(error)),
