@@ -115,7 +115,7 @@ export default function App() {
     if (route === "gallery") return <GalleryView spaceId={space.space_id} />;
     if (route === "profile") return <ProfileView spaceId={space.space_id} user={session.user} />;
     if (route === "partner") return <PartnerProfileView spaceId={space.space_id} user={session.user} />;
-    if (route === "settings") return <SettingsView onOpenLab={() => undefined} onSignOut={() => void supabase.auth.signOut()} />;
+    if (route === "settings") return <SettingsView />;
     return null;
   };
 
