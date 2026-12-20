@@ -158,7 +158,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
     <div className="chat-messages" aria-live="polite" ref={listRef}>
       {messages.map(message => <article key={message.id} className={"chat-message " + (message.user_id === user.id ? "mine" : "theirs")}>
         {message.attachment_type === "image" && message.mediaUrl && <a href={message.mediaUrl} target="_blank" rel="noreferrer"><img className="message-attachment-image" src={message.mediaUrl} alt={message.attachment_name || "Фото"} loading="lazy" /></a>}
-        {message.attachment_type === "video" && message.mediaUrl && <video className="message-attachment-video" src={message.mediaUrl} controls playsInline preload="metadata" />}
+        {message.attachment_type === "video" && message.mediaUrl && <video className={message.attachment_name?.startsWith("video-circle-") ? "message-attachment-video circle" : "message-attachment-video"} src={message.mediaUrl} controls playsInline preload="metadata" />}
         {message.attachment_type === "audio" && message.mediaUrl && <audio className="message-attachment-audio" src={message.mediaUrl} controls preload="metadata" />}
         {message.content && message.content !== message.attachment_name && <p>{message.content}</p>}
         <time>{new Date(message.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
