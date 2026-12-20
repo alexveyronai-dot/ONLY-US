@@ -3,14 +3,18 @@ import type { Session } from "@supabase/supabase-js";
 import { ThinkingOrb } from "thinking-orbs";
 import AuthScreen from "./components/AuthScreen";
 import ChatView from "./components/ChatView";
+import MomentsView from "./components/MomentsView";
+import ProfileView from "./components/ProfileView";
 import SpaceGate from "./components/SpaceGate";
 import { supabase } from "./lib/supabase";
 import type { SpaceSummary } from "./lib/space";
+type Tab = "chat" | "moments" | "profile";
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
   const [space, setSpace] = useState<SpaceSummary | null>(null);
+  const [tab, setTab] = useState<Tab>("chat");
   const [recovery, setRecovery] = useState(window.location.hash.includes("type=recovery"));
   useEffect(() => {
     let active = true;
@@ -33,6 +37,15 @@ export default function App() {
   if (!space) return <SpaceGate onReady={handleSpaceReady} />;
   return <main className="workspace-screen">
     <header className="workspace-header"><div className="brand-mark small">◒</div><span>ONLY US</span><span className="workspace-members">{space.member_count}/2</span><button className="quiet-button" onClick={() => void supabase.auth.signOut()} type="button">Выйти</button></header>
-    <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} />
+    <div className="workspace-content">
+      {tab === "chat" && <ChatView spaceId={space.space_id} memberCount={space.member_count} user={session.user} /> }
+      {tab === "moments" && <MomentsView spaceId={space.space_id} user={session.user} /> }
+      {tab === "profile" && <ProfileView spaceId={space.space_id} user={session.user} /> }
+    </div>
+    <nav className="bottom-nav" aria-label="Разделы ONLY US">
+      <button className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")} type="button"><span>◌</span>Чат</button>
+      <button className={tab === "moments" ? "active" : ""} onClick={() => setTab("moments")} type="button"><span>▧</span>Моменты</button>
+      <button className={tab === "profile" ? "active" : ""} onClick={() => setTab("profile")} type="button"><span>◉</span>Профиль</button>
+    </nav>
   </main>;
 }
