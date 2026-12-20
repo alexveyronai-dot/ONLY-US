@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { uploadResumable } from "../lib/uploads";
 type Moment = { id: string; title: string; note: string; created_at: string; attachment_path: string | null; attachment_name: string | null };
 type MomentCard = Moment & { imageUrl: string };
 type Props = { spaceId: string; user: User };
@@ -35,8 +36,7 @@ export default function MomentsView({ spaceId, user }: Props) {
       if (file) {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         attachmentPath = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "-" + safeName;
-        const { error: uploadError } = await supabase.storage.from("only-us-media").upload(attachmentPath, file, { upsert: false, contentType: file.type });
-        if (uploadError) throw uploadError;
+        await uploadResumable(file, attachmentPath);
       }
       const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: title.trim() || "Без названия", note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
       if (error) throw error;
