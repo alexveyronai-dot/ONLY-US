@@ -12,6 +12,7 @@ type MessageRow = {
   id: string; content: string; created_at: string; user_id: string;
   attachment_path: string | null; attachment_type: string | null;
   attachment_name: string | null; attachment_size: number | null;
+  edited_at?: string | null; reply_to_id?: string | null; pinned_at?: string | null; deleted_at?: string | null;
 };
 type Message = MessageRow & { mediaUrl: string; reactions: Reaction[] };
 type Partner = { display_name: string; status: string; avatarUrl: string };
@@ -27,6 +28,12 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Загружаем переписку…");
+  const [replyTo, setReplyTo] = useState<Message | null>(null);
+  const [editingMessage, setEditingMessage] = useState<Message | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const nearBottomRef = useRef(true);
+  const db = supabase as any;
   const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -41,10 +48,12 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("messages")
-      .select("id,content,created_at,user_id,attachment_path,attachment_type,attachment_name,attachment_size")
+      .select("*")
       .eq("space_id", spaceId).order("created_at", { ascending: false }).limit(300);
     if (error) { setStatus("Не удалось загрузить чат: " + error.message); return; }
-    const rows = (data ?? []).reverse() as MessageRow[];
+    const hiddenResult = await db.from("message_hidden_for").select("message_id").eq("space_id", spaceId).eq("user_id", user.id);
+    const hidden = new Set((hiddenResult.data ?? []).map((item: {message_id:string}) => item.message_id));
+    const rows = ((data ?? []) as MessageRow[]).filter(row => !hidden.has(row.id)).reverse();
     const [partnerResult] = await Promise.all([supabase.from("space_profiles").select("display_name,status,avatar_path").eq("space_id", spaceId).neq("user_id", user.id).maybeSingle()]);
     if (partnerResult.data) {
       let avatarUrl = "";
@@ -61,7 +70,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path, 3600);
         mediaUrl = signed?.signedUrl ?? "";
       }
-      return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id) };
+      return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id) } as Message;
     }));
     setMessages(mapped);
     setStatus(mapped.length ? "" : "Здесь начнётся ваша переписка.");
@@ -102,7 +111,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   }, [load, spaceId]);
 
   useEffect(() => {
-    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
+    if (listRef.current && nearBottomRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages.length]);
 
   async function uploadAndSend(content: string, attachment: File | null, options: { signal?: AbortSignal; onProgress?: (percent: number) => void } = {}) {
@@ -130,7 +139,8 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     const { error } = await supabase.from("messages").insert({
       space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",
       attachment_path: path, attachment_type: type, attachment_name: attachment?.name ?? null,
-      attachment_size: attachment?.size ?? null
+      attachment_size: attachment?.size ?? null,
+      reply_to_id: replyTo?.id ?? null
     });
     if (error) {
       if (path) await supabase.storage.from("only-us-media").remove([path]);
