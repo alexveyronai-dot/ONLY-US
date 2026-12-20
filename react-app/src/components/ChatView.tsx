@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import CallPanel from "./CallPanel";
+import FileUpload from "./kokonutui/file-upload";
 
 type Reaction = { id: string; message_id: string; user_id: string; emoji: string };
 type MessageRow = {
@@ -17,12 +18,10 @@ const MAX_FILE = 50 * 1024 * 1024;
 export default function ChatView({ spaceId, memberCount, user }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
-  const [file, setFile] = useState<File | null>(null);
   const [recordMode, setRecordMode] = useState<"audio" | "video">("audio");
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Загружаем переписку…");
-  const fileRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -67,7 +66,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages.length]);
 
-  async function uploadAndSend(content: string, attachment: File | null) {
+  async function uploadAndSend(content: string, attachment: File | null, signal?: AbortSignal) {
     let path: string | null = null;
     let type: "image" | "video" | "audio" | null = null;
     if (attachment) {
@@ -78,8 +77,10 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       else throw new Error("Этот формат файла не поддерживается.");
       const ext = (attachment.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
       path = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "." + ext;
+      if (signal?.aborted) throw new DOMException("Upload cancelled", "AbortError");
       const { error } = await supabase.storage.from("only-us-media").upload(path, attachment, { contentType: attachment.type, upsert: false });
       if (error) throw error;
+      if (signal?.aborted) { await supabase.storage.from("only-us-media").remove([path]); throw new DOMException("Upload cancelled", "AbortError"); }
     }
     const { error } = await supabase.from("messages").insert({
       space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",
@@ -95,12 +96,11 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
   async function send(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if ((!text && !file) || busy) return;
+    if (!text || busy) return;
     setBusy(true); setStatus("Отправляем…");
     try {
-      await uploadAndSend(text, file);
-      setDraft(""); setFile(null);
-      if (fileRef.current) fileRef.current.value = "";
+      await uploadAndSend(text, null);
+      setDraft("");
       setStatus("");
       await load();
     } catch (error) {
@@ -171,14 +171,24 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       {!messages.length && <p className="chat-empty">{status || "Здесь начнётся ваша переписка."}</p>}
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
-    {file && <div className="attachment-chip"><span>{file.name} · {(file.size / 1024 / 1024).toFixed(1)} МБ</span><button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }}>×</button></div>}
     <form className="chat-composer" onSubmit={send}>
-      <input ref={fileRef} className="chat-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/ogg,audio/webm,audio/mp4,audio/wav,audio/aac" onChange={e => setFile(e.target.files?.[0] ?? null)} />
-      <button className="composer-icon" type="button" onClick={() => fileRef.current?.click()} aria-label="Прикрепить файл">＋</button>
       <input value={draft} onChange={e => setDraft(e.target.value)} maxLength={2000} placeholder="Сообщение…" aria-label="Сообщение" />
       <button className="composer-icon" type="button" onClick={() => setRecordMode(mode => mode === "audio" ? "video" : "audio")} aria-label="Переключить голос или видеокружок">{recordMode === "audio" ? "◖" : "◉"}</button>
       <button className={recording ? "record-button recording" : "record-button"} type="button" disabled={busy} onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} aria-label={recording ? "Остановить запись" : "Начать запись"}>{recording ? "■" : "●"}</button>
-      <button className="send-button" disabled={busy || (!draft.trim() && !file)} type="submit">{busy ? "…" : "➤"}</button>
+      <button className="send-button" disabled={busy || !draft.trim()} type="submit">{busy ? "…" : "➤"}</button>
     </form>
+    <div className="chat-upload-panel"><FileUpload
+      acceptedFileTypes={["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/aac"]}
+      maxFileSize={MAX_FILE}
+      maxFiles={5}
+      multiple
+      onUpload={async (uploadFile, helpers) => {
+        setStatus("Загружаем " + uploadFile.name + "…");
+        try { helpers.onProgress(10); await uploadAndSend("", uploadFile, helpers.signal); helpers.onProgress(100); setStatus(""); await load(); }
+        catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось загрузить файл."); throw error; }
+      }}
+      onComplete={() => setStatus("")}
+      onUploadSuccess={() => setStatus("")}
+    /></div>
   </section>;
 }
