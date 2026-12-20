@@ -38,6 +38,18 @@ jobs:
             git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
+      - name: Install Kokonut UI File Upload component
+        run: |
+          if [ ! -f src/components/kokonutui/file-upload.tsx ]; then
+            npx --yes shadcn@latest add @kokonutui/file-upload --yes
+            npm install --package-lock-only --ignore-scripts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add components.json package.json package-lock.json src/components/kokonutui/file-upload.tsx
+            git commit -m "feat: install Kokonut UI file upload"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push
+          fi
       - name: Install locked dependencies
         run: npm ci
       - name: Typecheck and build
