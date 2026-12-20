@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
+import { ImagePlus } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import CallPanel from "./CallPanel";
@@ -26,6 +27,8 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Загружаем переписку…");
+  const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -139,10 +142,12 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   async function send(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    if ((!text && !selectedPhotos.length) || busy) return;
     setBusy(true); setStatus("Отправляем…");
     try {
-      await uploadAndSend(text, null);
+      if (text) await uploadAndSend(text, null);
+      for (const photo of selectedPhotos) await uploadAndSend("", photo);
+      setSelectedPhotos([]);
       setDraft("");
       setStatus("");
       await load();
@@ -248,10 +253,12 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     </div>
     {status && messages.length > 0 && <p className="chat-status" role="status">{status}</p>}
     <form className="chat-composer" onSubmit={send}>
+      <input ref={photoInputRef} type="file" accept="image/*" multiple hidden onChange={event => { const files = Array.from(event.target.files ?? []).filter(file => file.type.startsWith("image/") && file.size <= MAX_FILE); setSelectedPhotos(current => [...current, ...files].slice(0, 10)); event.target.value = ""; }} />
+      <button className="photo-attach-button" type="button" onClick={() => photoInputRef.current?.click()} aria-label="Добавить фотографии"><ImagePlus size={19} /></button>
       <input value={draft} onChange={e => setDraft(e.target.value)} maxLength={2000} placeholder="Сообщение…" aria-label="Сообщение" />
       <button className="composer-icon" type="button" onClick={() => setRecordMode(mode => mode === "audio" ? "video" : "audio")} aria-label="Переключить голос или видеокружок">{recordMode === "audio" ? "◖" : "◉"}</button>
       <button className={recording ? "record-button recording" : "record-button"} type="button" disabled={busy} onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} aria-label={recording ? "Остановить запись" : "Начать запись"}>{recording ? "■" : "●"}</button>
-      <button className="send-button" disabled={busy || !draft.trim()} type="submit">{busy ? "…" : "➤"}</button>
+      <button className="send-button" disabled={busy || (!draft.trim() && !selectedPhotos.length)} type="submit">{busy ? "…" : "➤"}</button>
     </form>
     <div className="chat-upload-panel dark"><FileUpload
       acceptedFileTypes={["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/mpeg","audio/ogg","audio/webm","audio/mp4","audio/wav","audio/aac"]}
