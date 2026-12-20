@@ -12,12 +12,14 @@ type MessageRow = {
   attachment_name: string | null; attachment_size: number | null;
 };
 type Message = MessageRow & { mediaUrl: string; reactions: Reaction[] };
+type Partner = { display_name: string; status: string; avatarUrl: string };
 type Props = { spaceId: string; memberCount: number; user: User };
 const EMOJI = ["❤️", "😂", "🥺", "🔥"];
 const MAX_FILE = 50 * 1024 * 1024;
 
 export default function ChatView({ spaceId, memberCount, user }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [partner, setPartner] = useState<Partner | null>(null);
   const [draft, setDraft] = useState("");
   const [recordMode, setRecordMode] = useState<"audio" | "video">("audio");
   const [recording, setRecording] = useState(false);
@@ -35,6 +37,12 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       .eq("space_id", spaceId).order("created_at", { ascending: true }).limit(300);
     if (error) { setStatus("Не удалось загрузить чат: " + error.message); return; }
     const rows = (data ?? []) as MessageRow[];
+    const [partnerResult] = await Promise.all([supabase.from("space_profiles").select("display_name,status,avatar_path").eq("space_id", spaceId).neq("user_id", user.id).maybeSingle()]);
+    if (partnerResult.data) {
+      let avatarUrl = "";
+      if (partnerResult.data.avatar_path) { const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(partnerResult.data.avatar_path, 3600); avatarUrl = signed?.signedUrl ?? ""; }
+      setPartner({ display_name: partnerResult.data.display_name, status: partnerResult.data.status, avatarUrl });
+    } else setPartner(null);
     const ids = rows.map(row => row.id);
     const { data: reactionRows } = ids.length
       ? await supabase.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id", ids)
@@ -49,13 +57,14 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
     }));
     setMessages(mapped);
     setStatus(mapped.length ? "" : "Здесь начнётся ваша переписка.");
-  }, [spaceId]);
+  }, [spaceId, user.id]);
 
   useEffect(() => {
     void load();
     const channel = supabase.channel("react-chat-" + spaceId)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions", filter: "space_id=eq." + spaceId }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "space_profiles", filter: "space_id=eq." + spaceId }, () => { void load(); })
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
@@ -152,7 +161,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
 
   return <section className="chat-view">
     <header className="chat-top">
-      <div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>Наш диалог</h2><span>{memberCount < 2 ? "Ждём второго участника" : "Приватный диалог · 2 участника"}</span></div>
+      <div className="chat-person"><div className="chat-partner-avatar">{partner?.avatarUrl ? <img src={partner.avatarUrl} alt="" /> : "♡"}</div><div><p className="eyebrow">ONLY US · ЛИЧНЫЙ ЧАТ</p><h2>{partner?.display_name || "Наш диалог"}</h2><span>{memberCount < 2 ? "Ждём второго участника" : partner?.status || "Приватный диалог · 2 участника"}</span></div></div>
       <div className="chat-top-actions"><span className="chat-online-dot" /><CallPanel spaceId={spaceId} user={user} /></div>
     </header>
     <div className="chat-messages" aria-live="polite" ref={listRef}>
