@@ -80,7 +80,11 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
       return { ...row, mediaUrl, reactions: (reactionRows ?? []).filter(item => item.message_id === row.id),
         receipts: receiptRows.filter((item: Receipt) => item.message_id === row.id) } as Message;
     }));
-    setMessages(mapped);
+    setMessages(current => {
+      const merged = new Map(current.map(message => [message.id, message]));
+      mapped.forEach(message => merged.set(message.id, message));
+      return [...merged.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    });
     const incoming = mapped.filter(row => row.user_id !== user.id && !row.deleted_at);
     const pendingReceipts = incoming.filter(row => !receiptRows.some((receipt: Receipt) => receipt.message_id === row.id && receipt.read_at));
     if (pendingReceipts.length) {
