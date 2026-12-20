@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 :root { color-scheme: dark; font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif; background: var(--app-bg, #101114); color: var(--app-fg, #f4f4f5); font-synthesis: none; text-rendering: optimizeLegibility; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100svh; background: radial-gradient(ellipse at 50% -20%, #292b34 0%, #101114 55%); }
@@ -194,3 +195,7 @@ html[data-bubbles="sharp"] .chat-message { border-radius: 5px; }
 html[data-button-shape="square"] button { border-radius: 7px; }
 html[data-wallpaper="gradient"] body { background: radial-gradient(ellipse at 20% 0%, #393049, transparent 55%), var(--app-bg, #101114); }
 html[data-wallpaper="soft"] body { background: radial-gradient(ellipse at 50% 0%, #33313f, transparent 65%), var(--app-bg, #101114); }
+
+.chat-upload-panel { width: min(100%, 760px); margin: 10px auto 0; padding: 10px; border: 1px solid #ffffff16; border-radius: 16px; background: #ffffff06; }
+.chat-upload-panel button { font-family: inherit; }
+.chat-upload-panel [role="progressbar"] { overflow: hidden; }
