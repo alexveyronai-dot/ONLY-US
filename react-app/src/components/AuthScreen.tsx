@@ -35,8 +35,14 @@ export default function AuthScreen({ onAuthenticated }: Props) {
 
   async function googleSignIn() {
     setBusy(true); setStatus("");
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } } });
-    if (error) { setStatus(error.message); setBusy(false); }
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectUrl, queryParams: { prompt: "select_account" } } });
+      if (error) setStatus(error.message);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Не удалось подключить Google.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function saveNewPassword(event: FormEvent) {
