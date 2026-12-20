@@ -1210,6 +1210,8 @@ function readCustomization(){
   try{
     const saved=JSON.parse(localStorage.getItem(CUSTOM_KEY)||"{}");
     const merged={...defaultCustomization,...saved};
+    // The element editor is a diagnostic overlay; keep it off in the normal app UI.
+    merged.visualEditor=false;
     // Migrate the former monochrome defaults to the approved ONLY-US visual direction.
     if(saved.bg==="#000000") merged.bg=defaultCustomization.bg;
     if(saved.fg==="#ffffff") merged.fg=defaultCustomization.fg;
