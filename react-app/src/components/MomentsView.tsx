@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { uploadResumable } from "../lib/uploads";
@@ -62,19 +63,22 @@ export default function MomentsView({ spaceId, user }: Props) {
     }
     finally { setBusy(false); }
   }
+  const tap = { scale: 0.975, transition: { duration: 0.12 } };
   return <section className="content-view">
-    <header className="section-heading"><p className="eyebrow">ONLY US · НАША ИСТОРИЯ</p><h2>Моменты</h2><p className="muted">Сохраняйте то, к чему захочется вернуться.</p></header>
-    <form className="moment-form" onSubmit={save}>
+    <motion.header className="section-heading" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+      <p className="eyebrow">ONLY US · НАША ИСТОРИЯ</p><h2>Моменты</h2><p className="muted">Сохраняйте то, к чему захочется вернуться.</p>
+    </motion.header>
+    <motion.form className="moment-form" onSubmit={save} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.42, delay: 0.06 }}>
       <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} placeholder="Название момента (необязательно)" aria-label="Название момента, необязательно" />
       <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} placeholder="Небольшая заметка…" aria-label="Заметка к моменту" />
       <label className="file-picker" htmlFor="moment-image">＋ {file ? file.name : "Добавить фотографию"}</label>
       <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => chooseFile(e.target.files?.[0] ?? null)} />
-      <button className="primary-button" disabled={busy || (!title.trim() && !note.trim() && !file)} type="submit">{busy ? "Сохраняем…" : "Сохранить момент"}</button>
-    </form>
-    {status && <p className="status-message" role="status">{status}</p>}
-    <div className="moments-grid">{items.map(item => <article className="moment-card" key={item.id}>
+      <motion.button className="primary-button" disabled={busy || (!title.trim() && !note.trim() && !file)} type="submit" whileTap={!busy ? tap : undefined}>{busy ? "Сохраняем…" : "Сохранить момент"}</motion.button>
+    </motion.form>
+    <AnimatePresence mode="wait">{status && <motion.p key={status} className="status-message" role="status" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>{status}</motion.p>}</AnimatePresence>
+    <div className="moments-grid">{items.map((item, index) => <motion.article className="moment-card" key={item.id} initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.32, delay: Math.min(index * 0.035, 0.28), ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -3, transition: { duration: 0.18 } }}>
       {item.imageUrl && <img src={item.imageUrl} alt={item.attachment_name || item.title} loading="lazy" /> }
       <div className="moment-card-body"><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}<time>{new Date(item.created_at).toLocaleDateString("ru-RU")}</time></div>
-    </article>)}</div>
+    </motion.article>)}</div>
   </section>;
 }
