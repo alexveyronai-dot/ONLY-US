@@ -44,8 +44,9 @@ export default function LabView({ user, spaceId }: Props) {
   function send(event: FormEvent) {
     event.preventDefault();
     const value = draft.trim(); if (!value) return;
-    add("user", value); setDraft("");
-    if (!offline) {
+    setDraft("");
+    if (offline) setMessages(current => [...current, { from: "user", text: value, at: Date.now() }]);
+    else {
       const replies = ["Сообщение получил. Проверка чата пройдена.", "Я на связи. Второй участник успешно симулирован.", "Тестовый ответ доставлен. Настоящий чат не затронут."];
       setMessages(current => [...current, { from: "user", text: value, at: Date.now() }, { from: "bot", text: replies[current.filter(item => item.from === "user").length % replies.length], at: Date.now() + 1 }]);
     }
