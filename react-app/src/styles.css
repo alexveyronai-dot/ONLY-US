@@ -201,7 +201,8 @@ html[data-wallpaper="soft"] body { background: radial-gradient(ellipse at 50% 0%
 .chat-upload-panel [role="progressbar"] { overflow: hidden; }
 
 html[data-showTopbar="off"] .workspace-header { display: none; }
-html[data-showNav="off"] .bottom-nav { display: none; }
+html[data-showNav="off"] .bottom-nav button { font-size: 0; }
+html[data-showNav="off"] .bottom-nav button span { font-size: 17px; }
 .chat-message { border-radius: var(--app-bubble-radius, 16px); }
 .chat-view { border-color: color-mix(in srgb, var(--app-line, #75658F) 45%, transparent); }
 .section-heading .muted, .eyebrow, .footnote { opacity: var(--app-detail-opacity, 1); }
