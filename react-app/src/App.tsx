@@ -13,7 +13,7 @@ import ProfileView from "./components/ProfileView";
 import SpaceGate from "./components/SpaceGate";
 import SettingsView from "./components/SettingsView";
 import { supabase } from "./lib/supabase";
-import type { SpaceSummary } from "./lib/space";
+import { getMySpace, type SpaceSummary } from "./lib/space";
 type Tab = "chat" | "moments" | "gallery" | "profile" | "settings" | "lab";
 
 export default function App() {
@@ -43,6 +43,17 @@ export default function App() {
     const animation = animate(node, { rotate: [-7, 0], scale: [0.92, 1], duration: 420, ease: "outBack" });
     return () => { animation.cancel(); };
   }, [tab]);
+  useEffect(() => {
+    if (!space?.space_id) return;
+    const channel = supabase.channel("react-space-members-" + space.space_id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "space_members", filter: "space_id=eq." + space.space_id }, () => {
+        void getMySpace().then(nextSpace => setSpace(nextSpace)).catch(error => {
+          console.error("Failed to refresh space membership", error);
+        });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [space?.space_id]);
   const handleSpaceReady = useCallback((nextSpace: SpaceSummary) => setSpace(nextSpace), []);
   const handleAuthenticated = useCallback(() => { void supabase.auth.getSession().then(({ data }) => setSession(data.session)); }, []);
   if (checking) return <main className="loading-screen"><ThinkingOrb state="connecting" size={64} theme="dark" /><span>Подключаем ONLY US</span></main>;
