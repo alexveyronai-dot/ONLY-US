@@ -205,7 +205,7 @@ export default function ChatView({ spaceId, memberCount, user }: Props) {
       multiple
       onUpload={async (uploadFile, helpers) => {
         setStatus("Загружаем " + uploadFile.name + "…");
-        try { helpers.onProgress(10); await uploadAndSend("", uploadFile, { signal: helpers.signal, onProgress: helpers.onProgress }); setStatus(""); await load(); }
+        try { await uploadAndSend("", uploadFile, { signal: helpers.signal, onProgress: helpers.onProgress }); setStatus(""); await load(); }
         catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось загрузить файл."); throw error; }
       }}
       onComplete={() => setStatus("")}
