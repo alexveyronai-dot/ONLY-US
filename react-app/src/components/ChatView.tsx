@@ -33,6 +33,8 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const nearBottomRef = useRef(true);
   const db = supabase as any;
   const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
@@ -52,6 +54,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
       .select("*")
       .eq("space_id", spaceId).order("created_at", { ascending: false }).limit(300);
     if (error) { setStatus("Не удалось загрузить чат: " + error.message); return; }
+    setHasMore((data ?? []).length === 300);
     const hiddenResult = await db.from("message_hidden_for").select("message_id").eq("space_id", spaceId).eq("user_id", user.id);
     const hidden = new Set((hiddenResult.data ?? []).map((item: {message_id:string}) => item.message_id));
     const rows = ((data ?? []) as MessageRow[]).filter(row => !hidden.has(row.id)).reverse();
@@ -183,6 +186,44 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Не удалось отправить сообщение.");
     } finally { setBusy(false); }
+  }
+
+  async function loadOlder() {
+    if (loadingOlder || !hasMore || !messages.length) return;
+    setLoadingOlder(true);
+    const scroller = listRef.current;
+    const oldHeight = scroller?.scrollHeight ?? 0;
+    nearBottomRef.current = false;
+    try {
+      const first = messages[0];
+      const { data, error } = await db.from("messages").select("*").eq("space_id", spaceId)
+        .lt("created_at", first.created_at).order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      setHasMore((data ?? []).length === 50);
+      const rows = ((data ?? []) as MessageRow[]).reverse();
+      const ids = rows.map(row => row.id);
+      const [hiddenResult, reactionResult, receiptResult] = await Promise.all([
+        db.from("message_hidden_for").select("message_id").eq("space_id", spaceId).eq("user_id", user.id),
+        ids.length ? db.from("message_reactions").select("id,message_id,user_id,emoji").in("message_id", ids) : Promise.resolve({ data: [] }),
+        ids.length ? db.from("message_receipts").select("message_id,user_id,delivered_at,read_at").in("message_id", ids) : Promise.resolve({ data: [] })
+      ]);
+      const hidden = new Set((hiddenResult.data ?? []).map((item: {message_id:string}) => item.message_id));
+      const mapped = await Promise.all(rows.filter(row => !hidden.has(row.id)).map(async row => {
+        let mediaUrl = "";
+        if (row.attachment_path && !row.deleted_at) {
+          const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(row.attachment_path, 3600);
+          mediaUrl = signed?.signedUrl ?? "";
+        }
+        return { ...row, mediaUrl,
+          reactions: (reactionResult.data ?? []).filter((item: Reaction) => item.message_id === row.id),
+          receipts: (receiptResult.data ?? []).filter((item: Receipt) => item.message_id === row.id)
+        } as Message;
+      }));
+      setMessages(current => [...mapped, ...current]);
+      requestAnimationFrame(() => { if (scroller) scroller.scrollTop = scroller.scrollHeight - oldHeight; });
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Не удалось загрузить историю.");
+    } finally { setLoadingOlder(false); }
   }
 
   async function deleteForMe(message: Message) {
