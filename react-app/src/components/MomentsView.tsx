@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+type Moment = { id: string; title: string; note: string; created_at: string; attachment_path: string | null; attachment_name: string | null };
+type MomentCard = Moment & { imageUrl: string };
+type Props = { spaceId: string; user: User };
+
+export default function MomentsView({ spaceId, user }: Props) {
+  const [items, setItems] = useState<MomentCard[]>([]);
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Загружаем моменты…");
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from("moments").select("id,title,note,created_at,attachment_path,attachment_name").eq("space_id", spaceId).order("created_at", { ascending: false }).limit(100);
+    if (error) { setStatus("Не удалось загрузить моменты: " + error.message); return; }
+    const cards = await Promise.all((data ?? []).map(async item => {
+      let imageUrl = "";
+      if (item.attachment_path) { const { data: signed } = await supabase.storage.from("only-us-media").createSignedUrl(item.attachment_path, 3600); imageUrl = signed?.signedUrl ?? ""; }
+      return { ...item, imageUrl };
+    }));
+    setItems(cards); setStatus(cards.length ? "" : "Пока нет сохранённых моментов.");
+  }, [spaceId]);
+  useEffect(() => {
+    void load();
+    const channel = supabase.channel("react-moments-" + spaceId).on("postgres_changes", { event: "INSERT", schema: "public", table: "moments", filter: "space_id=eq." + spaceId }, () => { void load(); }).subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [load, spaceId]);
+  async function save(event: FormEvent) {
+    event.preventDefault(); if (!title.trim() || busy) return;
+    setBusy(true); setStatus("Сохраняем момент…");
+    let attachmentPath: string | null = null;
+    try {
+      if (file) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        attachmentPath = spaceId + "/" + user.id + "/" + crypto.randomUUID() + "-" + safeName;
+        const { error: uploadError } = await supabase.storage.from("only-us-media").upload(attachmentPath, file, { upsert: false, contentType: file.type });
+        if (uploadError) throw uploadError;
+      }
+      const { error } = await supabase.from("moments").insert({ space_id: spaceId, user_id: user.id, title: title.trim(), note: note.trim(), attachment_path: attachmentPath, attachment_name: file?.name ?? null });
+      if (error) throw error;
+      setTitle(""); setNote(""); setFile(null);
+      const input = document.getElementById("moment-image") as HTMLInputElement | null; if (input) input.value = "";
+      setStatus(""); await load();
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Не удалось сохранить момент."); }
+    finally { setBusy(false); }
+  }
+  return <section className="content-view">
+    <header className="section-heading"><p className="eyebrow">ONLY US · НАША ИСТОРИЯ</p><h2>Моменты</h2><p className="muted">Сохраняйте то, к чему захочется вернуться.</p></header>
+    <form className="moment-form" onSubmit={save}>
+      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} required placeholder="Название момента" aria-label="Название момента" />
+      <textarea value={note} onChange={e => setNote(e.target.value)} maxLength={1000} rows={3} placeholder="Небольшая заметка…" aria-label="Заметка к моменту" />
+      <label className="file-picker" htmlFor="moment-image">＋ {file ? file.name : "Добавить фотографию"}</label>
+      <input id="moment-image" className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => setFile(e.target.files?.[0] ?? null)} />
+      <button className="primary-button" disabled={busy || !title.trim()} type="submit">{busy ? "Сохраняем…" : "Сохранить момент"}</button>
+    </form>
+    {status && <p className="status-message" role="status">{status}</p>}
+    <div className="moments-grid">{items.map(item => <article className="moment-card" key={item.id}>
+      {item.imageUrl && <img src={item.imageUrl} alt={item.attachment_name || item.title} loading="lazy" /> }
+      <div className="moment-card-body"><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}<time>{new Date(item.created_at).toLocaleDateString("ru-RU")}</time></div>
+    </article>)}</div>
+  </section>;
+}
