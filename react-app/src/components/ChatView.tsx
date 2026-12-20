@@ -156,7 +156,7 @@ export default function ChatView({ spaceId, memberCount, user, onOpenPartner }: 
         throw error;
       }
     }
-    const { error } = await supabase.from("messages").insert({
+    const { error } = await db.from("messages").insert({
       space_id: spaceId, user_id: user.id, content: content || attachment?.name || "Вложение",
       attachment_path: path, attachment_type: type, attachment_name: attachment?.name ?? null,
       attachment_size: attachment?.size ?? null,
