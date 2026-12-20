@@ -1,0 +1,61 @@
+name: Deploy ONLY US preview
+
+on:
+  push:
+    branches: [redesign/liquid-glass]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout redesign
+        uses: actions/checkout@v4
+      - name: Checkout current live site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: old-site
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: react-app/package-lock.json
+      - name: Install dependencies
+        working-directory: react-app
+        run: npm ci
+      - name: Build React app
+        working-directory: react-app
+        run: npm run build
+      - name: Assemble Pages site
+        run: |
+          mkdir -p site/preview
+          cp -a old-site/. site/
+          cp -a dist/. site/preview/
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
