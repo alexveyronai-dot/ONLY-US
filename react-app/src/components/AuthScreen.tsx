@@ -50,9 +50,19 @@ export default function AuthScreen({ onAuthenticated }: Props) {
     if (password.length < 6) { setStatus("Пароль должен содержать минимум 6 символов."); return; }
     if (password !== confirmPassword) { setStatus("Пароли не совпадают."); return; }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password }); setBusy(false);
-    if (error) setStatus(error.message);
-    else { window.history.replaceState(null, "", window.location.pathname); setPassword(""); setConfirmPassword(""); setMode("login"); setStatus("Пароль обновлён. Теперь войди с новым паролем."); }
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      window.history.replaceState(null, "", window.location.pathname);
+      setPassword("");
+      setConfirmPassword("");
+      setMode("login");
+      setStatus("Пароль обновлён. Теперь войди с новым паролем.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Не удалось обновить пароль.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const tap = { scale: 0.975, transition: { duration: 0.12 } };
